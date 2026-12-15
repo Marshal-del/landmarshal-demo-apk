@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,7 +13,16 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - run: cp app/build/outputs/apk/debug/app-debug.apk LandMarshal-Demo.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LandMarshal-Demo-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: LandMarshal-Demo.apk
+      # Publishes the APK as a download link: Releases -> "latest" -> LandMarshal-Demo.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: LandMarshal Surveyors demo (latest build)
+          body: Download LandMarshal-Demo.apk on your Android phone and open it to install.
+          make_latest: true
+          files: LandMarshal-Demo.apk
