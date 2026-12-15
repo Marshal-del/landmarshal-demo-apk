@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LandMarshal Surveyors demo</title>
+<meta name="claude:search" content="Clickable demo of the LandMarshal Surveyors Android app, shown in a phone frame. Switch between the admin and surveyor sides to register, approve surveyors, post land-survey jobs, accept jobs, explore a Tamil Nadu district map and record payments. Works like an app prototype with sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#E9EFEA,#0E1A15);--pink:light-dark(#16201B,#E8EFEA);--pmuted:light-dark(#3F4A44,#A9B8AF);--g:#0B5D4B;--gd:#08463A;--gs:#D5E8DE;--ground:#F6F5F0;--ink:#16201B;--mut:#4D5852;--line:#E4E2D9;--fl:#D6D5CC;--amb:#F2B544;--ambs:#FDE7C2;--ambi:#7A4B00;--red:#B42318;--reds:#FCE4E2;--blus:#E3EEF9;--blui:#1E4E8C}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--pink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:28px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px;align-items:start}
+.intro h1{font:700 44px/1.05 'Space Grotesk',Inter,sans-serif;margin:8px 0 14px}
+.intro p{color:var(--pmuted);max-width:56ch;margin:0 0 14px}
+.intro ol{color:var(--pmuted);padding-left:20px;margin:0 0 20px}.intro li{margin:4px 0}
+.side{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.side button{height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--g);background:transparent;color:var(--pink);font-weight:600;cursor:pointer}
+.side button.on{background:var(--g);color:#fff}
+.note{font-size:13px;color:var(--pmuted)}
+.phone{width:400px;height:844px;border-radius:44px;background:#111;padding:10px;box-shadow:0 30px 60px rgba(0,0,0,.25);position:sticky;top:16px}
+.scr{width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--ground);color:var(--ink);position:relative;display:flex;flex-direction:column}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:18px;padding-top:16px}.intro h1{font-size:32px}.intro ol{display:none}.phone{width:100%;max-width:420px;height:min(844px,calc(100svh - 24px));margin:0 auto;padding:6px;border-radius:30px;position:static}.scr{border-radius:26px}}
+</style>
+<div class="wrap">
+  <section class="intro">
+    <h1>LandMarshal Surveyors</h1>
+    <p>Try the app right here: every button works, with sample surveyors and jobs. Nothing you do is saved or sent.</p>
+    <div class="side" role="group" aria-label="Which side of the app">
+      <button id="asAdmin" type="button">Admin side</button>
+      <button id="asEmp" type="button">Surveyor side</button>
+      <button id="reset" type="button">Reset demo</button>
+    </div>
+    <ol>
+      <li>On the surveyor side, tap <b>Join as a surveyor</b> and fill the 4 steps (demo OTP is 123456).</li>
+      <li>Switch to the admin side, open <b>Approvals</b>, and approve the new surveyor.</li>
+      <li>On the admin map, press a district: it glows. Post a job with <b>+</b>.</li>
+      <li>On the surveyor side, accept a job. The admin gets a "Job taken" alert.</li>
+      <li>As admin, mark the work completed, then <b>Update payment</b>. The surveyor's history shows Paid.</li>
+    </ol>
+    <p class="note">Sample data. Map outlines traced from the 32-district map. In the real app, email, SMS, calls and file uploads really happen; here they show a message instead.</p>
+  </section>
+  <div class="phone"><div class="scr" id="app" aria-live="polite"></div></div>
+</div>
+
+<style>
+.top{padding:14px 16px 8px;display:flex;align-items:center;gap:10px;flex:none}
+.top h2{margin:0;font:700 22px/1.15 'Space Grotesk',Inter,sans-serif}
+.top .sub{font-size:12px;color:var(--mut);font-weight:600}
+.ib{width:42px;height:42px;border-radius:12px;border:1px solid #DAD9D1;background:#fff;display:grid;place-items:center;cursor:pointer;flex:none;color:var(--ink);position:relative}
+.ib svg{width:20px;height:20px}
+.body{flex:1;overflow-y:auto;padding:4px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.foot{flex:none;background:#fff;border-top:1px solid var(--line);padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px}
+.nav{flex:none;height:64px;background:#fff;border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.nav button{border:0;background:none;font-size:11px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;position:relative}
+.nav button.on{color:var(--g)}.nav svg{width:22px;height:22px}
+.badge{position:absolute;top:6px;left:calc(50% + 4px);min-width:17px;height:17px;border-radius:9px;background:#C2410C;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+button.card{text-align:left;cursor:pointer;color:inherit;width:100%}
+.row{display:flex;align-items:center;gap:10px}.grow{flex:1}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.k{font-size:11px;color:var(--mut)}.v{font-size:14px;font-weight:600}
+.t15{font-size:15px;font-weight:700}.mut{color:var(--mut);font-size:13px}.small{font-size:12px;color:var(--mut)}
+.money{font:700 19px 'Space Grotesk',Inter,sans-serif;color:var(--g)}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:9px;white-space:nowrap}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font-size:12px;padding:3px 9px;border-radius:8px;background:#EEF4F0;color:#24332C}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--fl);background:#fff;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink)}
+.chips button.on{background:var(--g);border-color:var(--g);color:#fff}
+.btn{height:50px;border-radius:14px;border:0;background:var(--g);color:#fff;font-weight:600;font-size:15px;cursor:pointer;width:100%}
+.btn.o{background:#fff;border:1.5px solid var(--g);color:var(--g)}.btn.r{background:#fff;border:1.5px solid var(--red);color:var(--red)}.btn.s{height:40px;font-size:13px;border-radius:11px}
+.btn:disabled{opacity:.45;cursor:default}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#2B3530}
+.in{height:44px;border:1px solid var(--fl);border-radius:11px;background:#fff;padding:0 12px;font-size:16px;color:var(--ink);width:100%}
+textarea.in{height:70px;padding:10px 12px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--gs);color:var(--g);display:grid;place-items:center;font-weight:700;flex:none}
+.av.big{width:64px;height:64px;font-size:20px}
+.note2{background:#FFF6E6;border:1px solid #F0D9AE;border-radius:14px;padding:10px 12px;font-size:13px;color:#5A3A00}
+.hero{background:var(--g);color:#fff;border-radius:18px;padding:16px}
+.hero .k{color:#CFE5DA}.hero .v{color:#fff}
+.lbl{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.04em;margin-top:4px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#E9E8E1;border-radius:12px;padding:4px}
+.seg button{height:38px;border:0;border-radius:9px;background:none;font-weight:500;cursor:pointer;color:var(--mut)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.steps i{height:5px;border-radius:3px;background:#DAD9D1}.steps i.on{background:var(--g)}
+.rule{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}
+.rule.w{background:#FFF8F7;border-color:#F1C7C2}
+.num{width:28px;height:28px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.ta{font-family:'Noto Sans Tamil',Inter,sans-serif;font-size:13px;line-height:1.6;color:#33403A}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--g)}
+.sw{width:50px;height:30px;border-radius:15px;border:0;background:#CFCFC7;padding:3px;cursor:pointer;display:flex;flex:none}
+.sw::after{content:"";width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.on{background:var(--red);justify-content:flex-end}
+.map{flex:1;min-height:300px;display:flex;align-items:center;justify-content:center}
+.map svg{width:100%;height:100%;max-height:470px;overflow:visible}
+.d{stroke:#fff;stroke-width:1;stroke-linejoin:round;cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .15s,fill .15s}
+.d:hover,.d.sel{fill:var(--amb);transform:scale(1.1);filter:drop-shadow(0 0 6px rgba(242,181,68,.95));stroke-width:1.6}
+.ml{font:600 6.5px Inter,sans-serif;fill:#16201B;pointer-events:none;paint-order:stroke;stroke:rgba(255,255,255,.75);stroke-width:1.6px}
+.ml.w{fill:#fff;stroke:none}.ml.sel{font-size:9.5px;font-weight:700;stroke:var(--amb)}
+.legend{display:flex;gap:6px;align-items:center;justify-content:center;font-size:11px;color:var(--mut)}.legend i{width:16px;height:10px;border-radius:3px;display:inline-block}
+.modal{position:absolute;inset:0;background:rgba(10,20,15,.45);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px;display:flex;flex-direction:column;gap:10px;max-height:85%;overflow-y:auto}
+.toast{position:absolute;left:16px;right:16px;bottom:78px;background:#16201B;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;z-index:6;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.err{color:var(--red);font-size:12px}
+.photo{width:88px;height:88px;border-radius:50%;background:var(--gs);color:var(--g);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.photo.set{background:linear-gradient(160deg,#79B39A,#0B5D4B);color:#fff;font-size:24px}
+:focus-visible{outline:2px solid #1E4E8C;outline-offset:2px}
+</style>
+
+<script>
+{
+const MAP = {"width":324.3,"height":440.0,"shapes":[{"name":"Tiruvallur","d":"M324.3 13.7 L322.8 9.9 L320.5 9.9 L317.4 5.3 L309.1 3.0 L304.5 3.0 L303.0 5.3 L302.2 0.0 L299.2 0.0 L294.6 1.5 L294.6 4.6 L296.1 5.3 L293.1 7.6 L288.5 16.7 L284.7 19.0 L274.8 20.6 L274.8 23.6 L277.9 24.4 L277.1 26.6 L274.8 26.6 L271.8 23.6 L271.8 20.6 L268.0 20.6 L263.4 23.6 L259.6 17.5 L248.2 18.3 L247.4 22.1 L249.7 22.8 L249.7 25.9 L251.2 27.4 L249.7 28.9 L246.6 28.9 L244.4 30.4 L242.8 34.3 L239.8 36.5 L239.8 39.6 L245.1 41.1 L252.0 40.3 L252.7 36.5 L255.0 36.5 L256.5 35.0 L264.2 36.5 L264.9 35.0 L268.0 34.3 L268.7 31.2 L270.2 33.5 L273.3 34.3 L273.3 39.6 L277.9 41.9 L282.4 50.2 L287.0 50.2 L287.8 47.2 L290.8 46.4 L291.6 43.4 L311.3 43.4 L312.1 35.0 L320.5 32.7 L320.5 26.6 L322.8 25.9 L324.3 22.1 Z","lx":306.0,"ly":19.0,"labelOutside":false},{"name":"Chennai","d":"M313.6 32.0 L310.6 33.5 L309.8 42.6 L312.1 48.0 L318.2 48.0 L317.4 39.6 L320.5 38.1 L320.5 32.0 Z","lx":323,"ly":40,"labelOutside":true},{"name":"Vellore","d":"M275.6 32.0 L272.5 32.0 L270.2 29.7 L266.4 29.7 L266.4 32.0 L264.9 33.5 L254.3 33.5 L253.5 35.0 L248.9 34.3 L248.2 39.6 L242.8 38.8 L239.0 32.7 L233.7 32.7 L231.4 35.0 L229.1 41.1 L223.8 41.9 L219.2 40.3 L218.5 38.8 L194.9 38.8 L191.8 43.4 L188.8 43.4 L187.3 44.9 L188.0 49.5 L185.7 52.5 L185.0 60.1 L180.4 66.2 L177.4 66.2 L177.4 69.3 L174.3 73.8 L170.5 74.6 L171.3 87.5 L174.3 89.8 L174.3 93.6 L179.7 92.9 L184.2 95.2 L186.5 97.4 L185.7 104.3 L193.4 105.1 L201.7 89.8 L202.5 80.7 L206.3 79.9 L208.6 74.6 L210.9 72.3 L218.5 72.3 L223.8 67.0 L226.9 66.2 L234.5 67.0 L234.5 64.7 L236.7 62.4 L239.8 66.2 L245.9 70.0 L245.1 74.6 L248.9 75.4 L250.4 73.1 L253.5 71.6 L253.5 60.1 L255.8 54.8 L258.8 57.1 L262.6 57.1 L263.4 54.0 L269.5 51.8 L269.5 50.2 L271.8 48.0 L278.6 44.2 L279.4 39.6 L274.8 38.1 Z","lx":204.0,"ly":56.3,"labelOutside":false},{"name":"Kanchipuram","d":"M310.6 41.9 L287.8 41.9 L287.8 44.9 L284.7 48.7 L281.7 45.7 L280.9 42.6 L276.3 42.6 L272.5 45.7 L269.5 46.4 L268.0 50.2 L262.6 51.8 L261.1 53.3 L261.1 58.6 L266.4 60.1 L268.7 63.2 L271.8 63.2 L274.8 65.5 L274.8 67.0 L272.5 69.3 L268.7 70.0 L266.4 72.3 L268.0 78.4 L273.3 79.2 L274.8 89.8 L271.8 90.6 L268.7 94.4 L268.0 99.7 L280.1 99.0 L285.5 106.6 L296.1 105.8 L307.5 92.1 L308.3 86.8 L309.8 85.3 L311.3 79.9 L311.3 70.0 L314.4 69.3 L315.9 67.0 L317.4 46.4 L313.6 46.4 L312.9 43.4 Z","lx":292.3,"ly":73.8,"labelOutside":false},{"name":"Krishnagiri","d":"M95.9 103.5 L96.7 109.6 L105.8 108.9 L112.7 110.4 L118.8 113.4 L123.3 113.4 L124.8 108.1 L129.4 104.3 L129.4 100.5 L134.7 99.7 L136.3 95.9 L136.3 90.6 L134.0 87.5 L138.5 86.8 L139.3 88.3 L143.1 88.3 L148.4 92.9 L149.2 95.9 L151.5 98.2 L155.3 99.0 L159.1 105.1 L164.4 105.1 L166.0 108.1 L167.5 108.1 L169.0 110.4 L172.8 109.6 L175.8 114.2 L179.7 114.2 L181.9 110.4 L183.5 110.4 L184.2 111.9 L187.3 111.9 L192.6 108.9 L192.6 104.3 L191.1 102.8 L187.3 102.0 L188.0 95.2 L183.5 92.1 L177.4 91.3 L176.6 88.3 L172.8 85.3 L172.8 76.9 L171.3 73.8 L159.9 69.3 L158.3 63.9 L150.7 61.7 L146.2 57.1 L140.8 56.3 L138.5 59.4 L137.0 57.9 L134.0 57.9 L133.2 54.0 L125.6 54.8 L122.6 57.1 L122.6 60.9 L118.8 70.0 L114.9 71.6 L112.7 70.0 L109.6 70.0 L106.6 71.6 L105.1 83.0 L108.9 89.1 L108.9 92.9 L107.3 95.9 L101.2 102.0 Z","lx":135.5,"ly":73.1,"labelOutside":false},{"name":"Tiruvannamalai","d":"M276.3 63.2 L274.0 61.7 L270.2 61.7 L268.7 58.6 L264.2 57.9 L258.1 53.3 L253.5 53.3 L252.0 57.9 L252.0 69.3 L249.7 71.6 L248.2 70.8 L248.2 67.8 L245.9 67.8 L242.8 64.7 L241.3 64.7 L240.6 62.4 L238.3 60.9 L233.7 61.7 L232.9 65.5 L225.3 64.7 L220.8 66.2 L216.2 70.8 L208.6 70.8 L202.5 81.5 L202.5 85.3 L200.2 86.8 L197.2 94.4 L191.1 103.5 L191.1 106.6 L188.0 108.9 L188.0 115.7 L194.9 117.2 L192.6 122.6 L192.6 127.9 L212.4 124.1 L216.2 120.3 L217.7 120.3 L218.5 121.8 L223.0 121.8 L223.8 124.1 L233.7 122.6 L238.3 120.3 L240.6 118.0 L240.6 114.9 L237.5 113.4 L239.8 99.7 L236.7 99.0 L236.0 92.1 L238.3 89.8 L245.9 90.6 L255.0 97.4 L261.9 96.7 L269.5 98.2 L272.5 92.9 L276.3 91.3 L276.3 82.2 L273.3 77.6 L271.0 77.6 L269.5 76.1 L268.7 72.3 L275.6 70.0 Z","lx":217.0,"ly":101.2,"labelOutside":false},{"name":"Dharmapuri","d":"M113.4 124.8 L113.4 130.2 L121.8 133.2 L137.0 134.7 L138.5 133.2 L150.7 129.4 L156.8 129.4 L157.6 131.7 L159.9 133.2 L163.7 133.2 L166.7 134.7 L166.0 141.6 L169.0 141.6 L171.3 137.8 L172.8 140.1 L175.8 141.6 L184.2 141.6 L189.6 137.8 L190.3 135.5 L196.4 134.0 L194.1 124.1 L197.2 118.0 L197.2 113.4 L191.1 114.2 L189.6 109.6 L185.0 108.9 L178.9 109.6 L177.4 112.7 L175.1 108.1 L170.5 108.1 L167.5 105.8 L166.7 103.5 L160.6 102.8 L157.6 97.4 L154.5 97.4 L150.7 93.6 L149.2 89.8 L146.9 89.1 L145.4 86.8 L141.6 86.8 L139.3 84.5 L130.9 83.7 L132.5 90.6 L134.7 92.9 L132.5 98.2 L127.9 98.2 L127.9 102.8 L123.3 105.8 L122.6 111.1 L118.0 111.9 L118.8 117.2 Z","lx":143.9,"ly":112.7,"labelOutside":false},{"name":"Viluppuram","d":"M295.4 106.6 L287.8 105.1 L284.7 99.7 L281.7 97.4 L270.2 98.2 L267.2 95.9 L257.3 95.9 L249.7 89.8 L241.3 88.3 L235.2 89.1 L235.2 95.9 L233.7 97.4 L233.7 100.5 L236.0 100.5 L237.5 102.0 L236.7 110.4 L235.2 111.1 L235.2 114.9 L237.5 117.2 L235.2 119.5 L226.9 121.8 L225.3 120.3 L220.8 120.3 L220.0 118.8 L214.7 118.8 L208.6 123.3 L204.8 123.3 L194.1 126.4 L194.1 131.7 L192.6 133.2 L188.8 134.0 L188.8 137.0 L192.6 138.5 L188.0 143.9 L189.6 153.8 L192.6 153.8 L193.4 151.5 L199.4 150.7 L201.0 152.2 L200.2 158.3 L202.5 160.6 L202.5 162.9 L207.1 166.0 L210.9 166.0 L214.7 160.6 L219.2 159.1 L232.9 159.1 L237.5 156.1 L243.6 156.1 L248.9 153.0 L253.5 153.8 L253.5 142.4 L255.8 141.6 L255.8 137.0 L256.5 136.3 L261.9 138.5 L266.4 142.4 L271.0 142.4 L273.3 140.1 L273.3 133.2 L275.6 129.4 L276.3 130.9 L279.4 130.9 L282.4 127.9 L286.2 127.1 L285.5 122.6 L288.5 121.8 L292.3 113.4 L295.4 109.6 Z","lx":256.5,"ly":116.5,"labelOutside":false},{"name":"Salem","d":"M111.9 128.7 L110.4 140.8 L114.9 142.4 L113.4 155.3 L118.0 156.8 L118.0 159.9 L114.9 166.0 L114.9 169.0 L116.5 169.8 L121.0 169.8 L129.4 172.8 L132.5 172.8 L134.7 169.8 L137.0 169.0 L139.3 164.4 L145.4 164.4 L146.9 162.9 L162.1 159.9 L163.7 162.1 L166.7 162.1 L169.0 159.9 L172.0 159.1 L174.3 162.1 L172.0 165.2 L172.0 170.5 L173.6 173.6 L178.1 174.3 L178.1 175.8 L181.9 178.9 L181.9 181.2 L185.0 181.2 L185.7 178.1 L189.6 178.1 L190.3 172.8 L194.9 169.8 L199.4 173.6 L204.0 172.8 L204.0 169.0 L202.5 167.5 L206.3 165.2 L206.3 162.1 L204.0 160.6 L201.7 156.1 L202.5 150.0 L191.1 150.0 L189.6 148.4 L189.6 145.4 L194.1 140.1 L194.1 136.3 L186.5 136.3 L179.7 140.8 L175.1 138.5 L172.8 135.5 L169.8 135.5 L169.0 132.5 L159.9 130.2 L159.1 127.9 L149.2 127.9 L134.7 133.2 L131.7 131.7 L122.6 131.7 L119.5 129.4 Z","lx":150.0,"ly":145.4,"labelOutside":false},{"name":"Cuddalore","d":"M280.9 141.6 L276.3 140.8 L277.1 135.5 L272.5 135.5 L272.5 137.0 L268.7 140.8 L265.7 137.8 L258.1 134.7 L254.3 134.7 L254.3 139.3 L251.2 141.6 L251.2 151.5 L246.6 151.5 L241.3 154.5 L235.2 154.5 L231.4 157.6 L227.6 157.6 L226.1 156.1 L223.0 156.1 L222.3 157.6 L220.8 156.1 L217.7 156.1 L216.2 158.3 L210.9 160.6 L210.9 162.9 L207.8 164.4 L207.8 167.5 L215.4 174.3 L226.9 174.3 L230.7 176.6 L242.1 175.8 L243.6 173.6 L245.9 173.6 L248.2 175.8 L248.9 178.9 L252.0 178.9 L256.5 183.5 L255.8 191.1 L260.3 191.1 L266.4 188.0 L268.0 185.7 L270.2 185.7 L270.2 181.9 L271.8 180.4 L278.6 178.1 L283.9 172.8 L283.9 169.8 L280.9 168.2 L280.9 165.2 L278.6 159.9 Z","lx":262.6,"ly":165.2,"labelOutside":false},{"name":"Erode","d":"M51.0 141.6 L47.2 150.7 L47.2 157.6 L50.2 159.9 L57.1 160.6 L60.1 163.7 L59.4 169.0 L57.9 170.5 L57.9 175.8 L63.9 176.6 L67.0 175.1 L71.6 180.4 L76.9 179.7 L78.4 181.2 L81.5 181.2 L83.7 185.7 L87.5 185.7 L89.1 183.5 L90.6 185.7 L91.3 191.1 L90.6 197.2 L111.1 197.2 L120.3 201.7 L124.1 201.7 L127.1 204.0 L131.7 204.0 L133.2 202.5 L133.2 198.7 L130.2 195.6 L129.4 185.0 L124.1 181.2 L115.7 172.0 L115.7 169.0 L119.5 161.4 L119.5 154.5 L116.5 154.5 L114.9 153.0 L116.5 140.8 L111.9 139.3 L113.4 137.0 L113.4 129.4 L98.2 130.2 L98.2 131.7 L95.9 133.2 L95.2 139.3 L92.9 142.4 L87.5 143.1 L83.7 140.1 L79.9 140.1 L77.6 141.6 L70.8 141.6 L67.8 143.9 L63.2 139.3 L58.6 139.3 L57.1 140.8 Z","lx":95.2,"ly":163.7,"labelOutside":false},{"name":"Nilgiris","d":"M0.0 158.3 L0.0 168.2 L9.9 171.3 L22.8 178.9 L20.6 183.5 L15.2 185.7 L16.0 191.1 L34.3 190.3 L44.2 183.5 L48.0 182.7 L51.0 176.6 L58.6 175.8 L60.9 171.3 L61.7 162.1 L60.1 159.9 L41.9 155.3 L30.4 156.1 L25.9 152.2 L23.6 147.7 L19.0 147.7 L15.2 150.7 L15.2 153.0 L11.4 153.8 L8.4 158.3 Z","lx":35.0,"ly":170.5,"labelOutside":false},{"name":"Namakkal","d":"M175.1 158.3 L170.5 157.6 L166.7 158.3 L165.2 159.9 L163.7 157.6 L160.6 157.6 L158.3 159.9 L144.6 161.4 L143.1 162.9 L137.0 162.9 L136.3 166.0 L130.9 170.5 L128.7 170.5 L127.1 168.2 L114.9 167.5 L114.2 173.6 L121.0 181.9 L127.9 187.3 L128.7 197.2 L130.2 200.2 L135.5 201.0 L137.8 199.4 L143.9 199.4 L150.0 203.3 L153.0 203.3 L154.5 201.0 L157.6 201.0 L159.1 199.4 L163.7 202.5 L166.7 202.5 L166.7 197.2 L170.5 193.4 L175.8 182.7 L175.8 178.1 L177.4 175.8 L177.4 172.8 L175.1 171.3 L173.6 168.2 L176.6 164.4 L176.6 160.6 Z","lx":153.0,"ly":181.2,"labelOutside":false},{"name":"Perambalur","d":"M191.1 169.0 L188.8 171.3 L190.3 179.7 L196.4 181.2 L191.8 190.3 L191.8 197.2 L194.1 201.7 L197.2 201.7 L197.2 200.2 L199.4 197.9 L201.0 197.9 L203.3 201.0 L206.3 201.0 L207.8 199.4 L214.7 199.4 L216.2 201.0 L219.2 201.0 L222.3 199.4 L223.8 190.3 L226.1 189.6 L228.4 186.5 L228.4 180.4 L231.4 178.1 L230.7 173.6 L217.0 172.8 L207.8 163.7 L204.0 163.7 L201.0 165.2 L199.4 169.8 Z","lx":208,"ly":180,"labelOutside":false},{"name":"Ariyalur","d":"M258.1 181.2 L255.8 180.4 L254.3 178.1 L251.2 177.4 L248.2 172.0 L241.3 172.0 L240.6 174.3 L229.9 175.1 L227.6 178.1 L226.9 184.2 L224.6 186.5 L224.6 188.0 L222.3 188.8 L222.3 191.8 L223.8 191.8 L224.6 194.1 L217.0 199.4 L217.7 204.0 L216.2 204.8 L215.4 209.3 L217.0 215.4 L223.0 215.4 L226.9 211.6 L235.2 210.9 L245.9 202.5 L251.2 200.2 L253.5 194.1 L255.8 193.4 L258.1 188.8 Z","lx":240,"ly":194,"labelOutside":false},{"name":"Nagapattinam","d":"M284.7 175.1 L279.4 174.3 L274.8 177.4 L269.5 178.9 L268.7 183.5 L267.2 185.0 L258.8 188.8 L259.6 199.4 L258.1 208.6 L266.4 208.6 L271.8 204.8 L278.6 206.3 L286.2 206.3 L287.0 188.0 Z M271.8 211.6 L269.5 214.7 L270.2 220.8 L274.8 221.5 L272.5 226.9 L271.0 227.6 L269.5 236.0 L274.8 239.8 L274.8 242.8 L273.3 248.2 L268.7 249.7 L268.0 256.5 L272.5 261.1 L277.1 261.1 L280.9 264.2 L286.2 264.2 L288.5 262.6 L287.8 241.3 L285.5 240.6 L287.0 237.5 L286.2 218.5 L284.7 218.5 L281.7 214.7 L280.1 214.7 L279.4 211.6 Z","lx":290,"ly":192,"labelOutside":true},{"name":"Tiruchirappalli","d":"M179.7 172.0 L175.8 172.8 L174.3 175.8 L174.3 180.4 L169.0 191.1 L165.2 195.6 L165.2 199.4 L164.4 200.2 L159.9 197.2 L156.8 197.2 L156.1 199.4 L152.2 199.4 L152.2 203.3 L154.5 204.0 L154.5 211.6 L162.1 210.1 L162.1 206.3 L164.4 205.5 L166.0 210.1 L172.8 210.9 L175.1 215.4 L178.9 217.0 L181.9 220.0 L181.9 226.1 L178.1 229.9 L172.0 231.4 L169.8 228.4 L160.6 229.1 L158.3 240.6 L153.0 241.3 L153.0 246.6 L162.1 251.2 L160.6 253.5 L160.6 256.5 L164.4 260.3 L164.4 262.6 L171.3 261.9 L171.3 259.6 L175.8 255.0 L179.7 255.0 L181.9 252.0 L185.7 249.7 L184.2 242.8 L180.4 242.8 L178.9 244.4 L175.8 240.6 L175.8 238.3 L181.9 233.7 L187.3 232.9 L188.8 230.7 L189.6 232.9 L192.6 232.9 L194.1 229.9 L196.4 233.7 L201.7 233.7 L202.5 232.2 L208.6 231.4 L208.6 220.8 L207.1 219.2 L218.5 214.7 L218.5 211.6 L214.7 208.6 L217.0 207.8 L218.5 199.4 L216.2 197.9 L204.0 198.7 L203.3 196.4 L197.2 196.4 L195.6 199.4 L193.4 195.6 L193.4 192.6 L196.4 187.3 L196.4 181.2 L191.8 181.2 L191.1 178.1 L188.0 178.1 L186.5 180.4 L183.5 180.4 L182.7 175.8 L179.7 173.6 Z","lx":193,"ly":213,"labelOutside":false},{"name":"Tiruppur","d":"M67.0 178.1 L61.7 181.9 L60.1 191.8 L66.2 197.2 L63.9 200.2 L63.2 209.3 L64.7 210.9 L63.9 215.4 L68.5 215.4 L73.1 220.8 L70.8 223.0 L70.8 232.2 L76.1 236.7 L74.6 238.3 L66.2 238.3 L66.2 243.6 L63.9 247.4 L63.9 252.0 L67.0 255.0 L67.0 260.3 L70.8 260.3 L76.1 258.1 L77.6 259.6 L77.6 263.4 L79.2 266.4 L81.5 268.0 L84.5 268.0 L87.5 265.7 L87.5 258.1 L86.0 251.2 L89.8 250.4 L89.8 248.2 L92.1 246.6 L92.1 243.6 L90.6 242.8 L92.1 239.0 L97.4 236.0 L103.5 236.0 L107.3 232.9 L112.7 232.9 L114.9 229.9 L116.5 231.4 L115.7 235.2 L119.5 235.2 L124.1 232.2 L126.4 229.1 L127.1 225.3 L130.9 225.3 L130.9 221.5 L127.9 218.5 L125.6 218.5 L121.0 215.4 L121.0 207.8 L122.6 206.3 L121.8 199.4 L112.7 195.6 L93.6 195.6 L92.1 183.5 L89.8 180.4 L86.8 180.4 L86.0 184.2 L83.7 181.9 L83.7 179.7 L80.7 179.7 L79.2 178.1 Z","lx":92.1,"ly":216.2,"labelOutside":false},{"name":"Coimbatore","d":"M69.3 173.6 L63.9 173.6 L61.7 175.1 L49.5 175.1 L48.0 175.8 L48.0 179.7 L38.1 184.2 L37.3 188.0 L35.8 189.6 L35.8 193.4 L38.8 196.4 L40.3 201.7 L35.8 202.5 L32.7 207.1 L32.7 212.4 L44.2 216.2 L48.0 220.0 L48.0 221.5 L51.0 222.3 L49.5 232.9 L47.2 234.5 L47.2 242.1 L44.9 252.7 L46.4 255.8 L46.4 261.9 L48.0 261.9 L50.2 266.4 L52.5 268.0 L60.9 268.0 L63.2 266.4 L63.9 263.4 L68.5 260.3 L68.5 252.7 L65.5 249.7 L67.8 245.1 L67.8 239.0 L72.3 238.3 L73.8 235.2 L73.8 231.4 L72.3 230.7 L71.6 227.6 L74.6 223.0 L74.6 218.5 L70.8 213.9 L66.2 213.1 L66.2 208.6 L64.7 207.1 L65.5 201.7 L68.5 198.7 L68.5 195.6 L61.7 189.6 L63.2 184.2 L71.6 178.9 L71.6 175.8 Z","lx":52.5,"ly":201.0,"labelOutside":false},{"name":"Karur","d":"M120.3 200.2 L121.0 204.0 L119.5 205.5 L119.5 217.7 L127.1 220.8 L126.4 222.3 L121.8 223.0 L121.8 226.1 L124.1 227.6 L122.6 229.1 L122.6 232.2 L125.6 236.0 L138.5 236.0 L138.5 234.5 L140.8 232.2 L140.8 226.9 L139.3 226.1 L141.6 224.6 L143.9 226.1 L148.4 225.3 L150.7 220.8 L151.5 224.6 L149.2 240.6 L153.0 241.3 L154.5 242.8 L159.9 242.8 L160.6 233.7 L162.1 231.4 L166.0 231.4 L167.5 229.9 L169.8 232.2 L169.8 233.7 L173.6 233.7 L180.4 231.4 L183.5 227.6 L183.5 217.7 L181.2 215.4 L178.1 214.7 L173.6 209.3 L159.1 208.6 L156.1 210.1 L153.0 205.5 L152.2 201.7 L148.4 198.7 L135.5 197.9 L129.4 202.5 L126.4 200.2 Z","lx":140.1,"ly":212.4,"labelOutside":false},{"name":"Tiruvarur","d":"M242.8 210.9 L239.8 213.1 L239.8 223.8 L244.4 225.3 L243.6 233.7 L246.6 236.0 L246.6 238.3 L249.7 238.3 L250.4 240.6 L252.7 241.3 L252.7 244.4 L255.8 247.4 L255.0 260.3 L273.3 262.6 L273.3 259.6 L271.0 258.1 L269.5 252.7 L271.8 250.4 L274.8 249.7 L276.3 245.1 L276.3 241.3 L272.5 240.6 L271.8 233.7 L272.5 229.9 L274.0 229.1 L274.8 225.3 L277.1 222.3 L277.1 219.2 L271.8 219.2 L271.0 217.0 L274.0 213.1 L275.6 213.1 L275.6 210.1 L278.6 209.3 L278.6 205.5 L274.0 203.3 L269.5 203.3 L264.2 207.1 L258.1 207.1 L258.1 208.6 L255.8 210.1 L255.0 214.7 L251.2 214.7 L245.9 210.9 Z","lx":259,"ly":233,"labelOutside":false},{"name":"Thanjavur","d":"M261.1 191.1 L258.1 191.1 L257.3 192.6 L252.7 192.6 L252.0 197.2 L245.1 200.2 L232.9 209.3 L224.6 210.1 L221.5 213.9 L214.7 213.9 L206.3 217.0 L207.1 221.5 L212.4 221.5 L213.1 223.0 L214.7 223.0 L217.7 227.6 L217.7 229.9 L219.2 229.9 L223.0 235.2 L225.3 235.2 L231.4 240.6 L227.6 244.4 L228.4 257.3 L229.9 257.3 L230.7 259.6 L227.6 261.1 L226.1 264.9 L226.1 268.0 L230.7 268.7 L228.4 269.5 L228.4 272.5 L237.5 274.0 L242.8 264.2 L252.7 259.6 L256.5 260.3 L258.1 257.3 L258.1 254.3 L256.5 253.5 L256.5 244.4 L253.5 241.3 L253.5 239.8 L248.2 239.0 L246.6 237.5 L245.1 227.6 L242.1 226.9 L240.6 223.8 L242.1 220.0 L242.1 214.7 L243.6 213.1 L245.1 213.1 L247.4 215.4 L251.2 215.4 L253.5 217.0 L257.3 216.2 L257.3 212.4 L259.6 210.9 L261.9 194.9 Z","lx":232,"ly":218,"labelOutside":false},{"name":"Dindigul","d":"M153.8 219.2 L149.2 219.2 L146.2 223.8 L137.8 223.8 L136.3 225.3 L134.0 225.3 L134.0 228.4 L139.3 229.1 L136.3 234.5 L127.9 234.5 L124.1 230.7 L121.0 230.7 L118.0 232.9 L117.2 227.6 L113.4 227.6 L111.9 230.7 L109.6 232.2 L104.3 232.2 L101.2 234.5 L95.2 234.5 L90.6 236.7 L90.6 239.0 L88.3 241.3 L89.1 248.2 L84.5 248.9 L86.8 262.6 L82.2 266.4 L79.9 276.3 L98.2 275.6 L107.3 271.0 L112.7 271.0 L115.7 273.3 L113.4 274.0 L113.4 277.9 L115.7 280.9 L115.7 284.7 L119.5 284.7 L121.0 283.2 L128.7 280.9 L134.7 280.9 L135.5 278.6 L141.6 273.3 L149.2 271.8 L153.8 280.9 L159.9 280.1 L162.1 275.6 L162.1 271.8 L165.2 268.7 L166.0 261.1 L165.2 257.3 L162.1 255.0 L163.7 253.5 L163.7 248.9 L156.8 246.6 L154.5 244.4 L155.3 239.8 L152.2 239.8 L150.7 238.3 L152.2 236.0 L151.5 228.4 L153.0 226.9 Z","lx":128.7,"ly":255.0,"labelOutside":false},{"name":"Pudukkottai","d":"M179.7 231.4 L177.4 234.5 L173.6 236.7 L173.6 239.8 L177.4 246.6 L181.2 246.6 L181.9 245.1 L183.5 245.9 L183.5 248.9 L178.9 251.2 L178.9 255.0 L181.9 256.5 L178.9 258.1 L178.9 261.1 L175.8 264.9 L175.8 270.2 L179.7 271.0 L186.5 264.2 L189.6 266.4 L191.1 269.5 L191.1 273.3 L200.2 273.3 L200.2 271.8 L201.7 271.0 L203.3 274.0 L209.3 274.8 L214.7 277.9 L211.6 281.7 L211.6 284.7 L217.7 287.8 L217.7 291.6 L220.8 296.9 L227.6 298.4 L232.9 290.0 L239.8 283.9 L239.8 279.4 L236.7 276.3 L236.7 272.5 L231.4 271.0 L233.7 270.2 L233.7 267.2 L228.4 265.7 L228.4 261.1 L221.5 258.8 L222.3 257.3 L229.9 256.5 L229.9 251.2 L231.4 250.4 L231.4 247.4 L229.9 247.4 L229.1 245.9 L232.9 242.8 L232.9 238.3 L227.6 233.7 L225.3 233.7 L220.8 228.4 L213.9 228.4 L211.6 229.9 L207.1 229.1 L205.5 230.7 L200.2 230.7 L198.7 232.2 L195.6 227.6 L192.6 227.6 L191.1 229.1 L187.3 228.4 L184.2 232.2 Z","lx":200,"ly":262,"labelOutside":false},{"name":"Sivaganga","d":"M174.3 252.7 L168.2 260.3 L168.2 264.2 L170.5 267.2 L169.8 274.8 L174.3 277.9 L172.8 280.1 L172.8 283.9 L174.3 286.2 L171.3 288.5 L165.2 290.0 L162.1 293.8 L159.1 295.4 L158.3 306.8 L160.6 309.1 L160.6 310.6 L164.4 309.8 L165.2 312.9 L168.2 313.6 L171.3 316.7 L175.8 316.7 L184.2 319.7 L188.8 322.8 L192.6 322.8 L196.4 318.2 L204.0 318.2 L202.5 307.5 L199.4 307.5 L197.9 306.0 L197.2 296.9 L198.7 295.4 L201.7 296.1 L204.0 299.9 L204.8 306.0 L210.9 305.3 L210.1 297.6 L213.9 293.1 L219.2 290.8 L219.2 285.5 L215.4 284.7 L213.9 283.2 L213.9 281.7 L217.0 279.4 L217.0 275.6 L214.7 275.6 L211.6 273.3 L207.1 273.3 L204.8 271.8 L203.3 268.7 L199.4 268.7 L197.9 271.8 L193.4 271.8 L191.1 264.2 L188.0 262.6 L184.2 262.6 L178.1 268.7 L177.4 267.2 L179.7 264.2 L178.9 256.5 L177.4 252.7 Z","lx":181.2,"ly":301.5,"labelOutside":false},{"name":"Madurai","d":"M171.3 263.4 L169.0 261.1 L164.4 261.1 L163.7 266.4 L159.9 270.2 L160.6 274.0 L156.8 279.4 L153.8 277.1 L152.2 271.8 L150.7 270.2 L143.9 270.2 L139.3 271.8 L134.0 276.3 L132.5 279.4 L126.4 279.4 L115.7 283.9 L114.9 288.5 L110.4 294.6 L107.3 303.7 L103.5 306.8 L100.5 312.9 L100.5 315.9 L108.1 315.2 L109.6 312.1 L118.8 312.1 L120.3 315.2 L125.6 315.2 L129.4 316.7 L132.5 316.7 L134.0 315.2 L139.3 315.9 L145.4 312.9 L145.4 308.3 L151.5 303.7 L154.5 303.7 L154.5 299.2 L153.0 298.4 L153.8 297.6 L162.9 296.1 L167.5 291.6 L175.8 288.5 L175.8 283.9 L174.3 282.4 L175.8 280.1 L175.8 275.6 L170.5 271.8 Z","lx":130.9,"ly":297.6,"labelOutside":false},{"name":"Theni","d":"M116.5 270.2 L106.6 268.7 L96.7 274.0 L76.9 274.8 L75.4 276.3 L75.4 280.1 L79.2 283.9 L79.9 288.5 L76.9 292.3 L77.6 303.7 L73.1 313.6 L73.1 317.4 L79.2 320.5 L86.8 319.7 L89.1 324.3 L92.9 324.3 L98.2 321.2 L105.1 309.1 L108.9 306.0 L111.1 298.4 L115.7 291.6 L117.2 286.2 L117.2 280.9 L115.7 276.3 L118.0 274.8 L118.0 271.8 Z","lx":95.9,"ly":290.8,"labelOutside":false},{"name":"Virudhunagar","d":"M173.6 315.2 L171.3 312.9 L168.2 312.1 L166.0 307.5 L162.1 308.3 L161.4 306.0 L158.3 303.7 L145.4 304.5 L143.9 306.0 L143.9 310.6 L137.0 314.4 L122.6 314.4 L119.5 309.8 L108.1 309.8 L105.8 313.6 L101.2 314.4 L97.4 320.5 L90.6 322.8 L89.8 327.3 L86.0 329.6 L86.0 334.2 L91.3 334.9 L95.9 339.5 L101.2 339.5 L102.8 338.0 L105.8 342.6 L115.7 344.1 L121.0 347.1 L128.7 347.9 L129.4 350.2 L136.3 349.4 L138.5 346.4 L140.1 346.4 L146.2 337.2 L151.5 337.2 L156.1 342.6 L158.3 343.3 L166.7 343.3 L168.2 341.8 L167.5 333.4 L161.4 333.4 L158.3 330.4 L159.9 328.9 L164.4 328.9 L165.2 326.6 L166.7 326.6 L168.2 324.3 L170.5 324.3 L171.3 320.5 L173.6 319.0 Z","lx":128.7,"ly":331.1,"labelOutside":false},{"name":"Ramanathapuram","d":"M226.9 296.9 L223.0 295.4 L219.2 290.0 L213.1 290.8 L208.6 295.4 L209.3 303.0 L206.3 304.5 L204.0 303.0 L204.0 294.6 L194.9 294.6 L194.9 297.6 L196.4 299.9 L199.4 299.9 L201.0 301.5 L200.2 303.7 L196.4 303.7 L196.4 308.3 L201.0 309.8 L202.5 315.9 L200.2 317.4 L193.4 317.4 L191.1 320.5 L179.7 315.9 L172.0 315.9 L169.8 318.2 L169.8 321.2 L167.5 323.5 L165.2 323.5 L165.2 325.1 L162.9 328.1 L161.4 328.1 L160.6 330.4 L157.6 330.4 L158.3 334.2 L164.4 334.2 L166.7 337.2 L165.2 341.8 L160.6 342.6 L161.4 355.5 L168.2 357.8 L172.8 357.8 L178.9 355.5 L185.7 355.5 L191.1 354.0 L191.8 350.9 L194.9 350.9 L207.8 345.6 L213.1 345.6 L216.2 344.1 L232.2 344.1 L232.2 341.0 L226.1 341.0 L220.8 338.8 L219.2 335.7 L217.7 335.7 L217.0 334.2 L213.9 334.2 L213.9 329.6 L211.6 326.6 L213.9 317.4 L218.5 309.8 L226.9 299.9 Z","lx":201,"ly":343,"labelOutside":false},{"name":"Thoothukudi","d":"M153.0 335.7 L144.6 335.7 L143.1 336.5 L142.4 339.5 L139.3 341.8 L139.3 343.3 L135.5 345.6 L133.2 348.7 L131.7 348.7 L130.2 346.4 L127.1 346.4 L124.8 350.9 L121.0 351.7 L119.5 350.2 L115.7 350.2 L113.4 354.0 L113.4 358.5 L115.7 359.3 L114.2 362.4 L114.2 371.5 L118.0 372.2 L126.4 382.1 L126.4 387.5 L124.8 388.2 L124.8 392.0 L122.6 395.1 L122.6 400.4 L126.4 406.5 L126.4 411.8 L127.9 414.1 L127.9 417.9 L129.4 419.4 L137.0 419.4 L144.6 416.4 L144.6 413.4 L149.2 408.0 L150.7 404.2 L150.7 391.3 L154.5 386.7 L156.1 386.7 L156.1 383.7 L153.0 382.1 L153.0 378.3 L156.1 369.2 L158.3 368.4 L159.9 365.4 L166.7 362.4 L169.8 359.3 L169.8 356.3 L164.4 354.7 L162.9 353.2 L163.7 348.7 L161.4 346.4 L161.4 341.8 L158.3 341.0 Z","lx":137.8,"ly":365.4,"labelOutside":false},{"name":"Tirunelveli","d":"M86.0 332.7 L86.0 335.7 L82.2 338.8 L82.2 344.1 L79.9 348.7 L79.9 352.5 L75.4 356.3 L74.6 359.3 L71.6 362.4 L71.6 367.7 L79.2 377.6 L77.6 379.1 L77.6 382.1 L72.3 386.0 L72.3 389.8 L74.6 394.3 L81.5 401.9 L92.9 406.5 L95.9 411.8 L95.9 414.9 L100.5 416.4 L101.2 421.7 L103.5 423.3 L103.5 427.8 L102.0 428.6 L102.0 434.7 L107.3 435.4 L121.8 431.6 L126.4 425.5 L136.3 421.0 L136.3 417.9 L131.7 417.9 L129.4 415.6 L129.4 411.8 L127.9 410.3 L127.9 404.2 L124.1 398.1 L126.4 393.6 L126.4 388.2 L123.3 388.2 L121.8 386.0 L127.1 384.4 L127.1 378.3 L120.3 370.7 L117.2 370.7 L115.7 369.2 L117.2 368.4 L117.2 365.4 L115.7 363.9 L118.8 360.1 L118.8 357.0 L114.9 356.3 L117.2 352.5 L127.1 352.5 L128.7 346.4 L124.8 346.4 L117.2 342.6 L109.6 341.8 L104.3 335.7 L100.5 335.7 L98.2 338.0 L92.9 333.4 Z","lx":99.7,"ly":384.4,"labelOutside":false},{"name":"Kanyakumari","d":"M79.9 399.7 L79.9 402.7 L78.4 404.2 L73.8 404.2 L74.6 408.8 L73.1 411.8 L70.8 413.4 L70.8 417.9 L66.2 420.2 L66.2 423.3 L70.0 426.3 L75.4 426.3 L76.9 424.8 L76.9 431.6 L79.9 433.1 L82.2 436.2 L85.3 436.2 L95.2 440.0 L104.3 440.0 L105.1 433.9 L102.8 431.6 L102.8 428.6 L104.3 427.8 L104.3 421.7 L102.8 420.2 L102.0 414.9 L97.4 412.6 L95.2 405.0 L91.3 404.2 L83.0 399.7 Z","lx":89.1,"ly":423.3,"labelOutside":false}]};
+
+const DISTRICTS = [["Ariyalur","Ariyalur"],["Chengalpattu","Kanchipuram"],["Chennai","Chennai"],["Coimbatore","Coimbatore"],["Cuddalore","Cuddalore"],["Dharmapuri","Dharmapuri"],["Dindigul","Dindigul"],["Erode","Erode"],["Kallakurichi","Viluppuram"],["Kanchipuram","Kanchipuram"],["Kanyakumari","Kanyakumari"],["Karur","Karur"],["Krishnagiri","Krishnagiri"],["Madurai","Madurai"],["Mayiladuthurai","Nagapattinam"],["Nagapattinam","Nagapattinam"],["Namakkal","Namakkal"],["Nilgiris","Nilgiris"],["Perambalur","Perambalur"],["Pudukkottai","Pudukkottai"],["Ramanathapuram","Ramanathapuram"],["Ranipet","Vellore"],["Salem","Salem"],["Sivaganga","Sivaganga"],["Tenkasi","Tirunelveli"],["Thanjavur","Thanjavur"],["Theni","Theni"],["Thoothukudi","Thoothukudi"],["Tiruchirappalli","Tiruchirappalli"],["Tirunelveli","Tirunelveli"],["Tirupathur","Vellore"],["Tiruppur","Tiruppur"],["Tiruvallur","Tiruvallur"],["Tiruvannamalai","Tiruvannamalai"],["Tiruvarur","Tiruvarur"],["Vellore","Vellore"],["Viluppuram","Viluppuram"],["Virudhunagar","Virudhunagar"]];
+const TYPES = ["Subdivision","Boundary fixing","FMB sketch","Land measurement","Layout","Topographic"];
+const DOCS = ["Patta","Chitta","FMB","Adangal","EC","Sale deed"];
+// Sample surveyor counts for districts without demo people, so the map has shading.
+const EXTRA = {Chennai:12,Coimbatore:11,Tiruvallur:3,Vellore:2,Kanchipuram:6,Chengalpattu:2,Krishnagiri:2,Tiruvannamalai:3,Viluppuram:2,Salem:6,Cuddalore:2,Erode:5,Namakkal:3,Tiruppur:7,Karur:2,Tiruchirappalli:8,Thanjavur:6,Tiruvarur:2,Dindigul:5,Pudukkottai:2,Theni:2,Virudhunagar:5,Sivaganga:2,Thoothukudi:3,Tirunelveli:6,Kanyakumari:2};
+
+const RULES = [
+  ["No money from the client","வாடிக்கையாளரிடம் பணம் பெறக் கூடாது","I will not ask for or take any money, gift or fee from the client.","வாடிக்கையாளரிடம் எந்தப் பணமோ, பரிசோ, கட்டணமோ கேட்கவோ பெறவோ மாட்டேன்."],
+  ["Finish every job you accept","ஏற்ற வேலையை முடிக்க வேண்டும்","Once I accept a job, I cannot cancel or leave it. I must complete the work fully.","ஒரு வேலையை ஏற்றுக்கொண்ட பிறகு, அதை ரத்து செய்யவோ பாதியில் விட்டுவிடவோ முடியாது. அந்த வேலையை முழுமையாக முடிக்க வேண்டும்."],
+  ["Breaking a rule means a ban","விதிமீறலுக்குத் தடை","If I break any of these rules, the admin can block my account or ban me permanently from LandMarshal Surveyors.","இந்த விதிகளில் ஏதேனும் ஒன்றை மீறினால், நிர்வாகி என் கணக்கை முடக்கலாம் அல்லது LandMarshal Surveyors-இலிருந்து என்னை நிரந்தரமாகத் தடை செய்யலாம்."]
+];
+
+const DAY = 864e5;
+const now = Date.now();
+function fresh(){
+  const u = (id,name,email,status,taluk,exp,extra={}) => ({id,name,email,phone:"98"+String(40000000+id.length*1234567+name.length*98765).slice(0,8),status,district:"Madurai",taluk,exp,licence:"TN/LS/"+(1000+name.length*37),valid:now+900*DAY,dgps:"Trimble R2",reason:"",created:now-40*DAY,upi:"",...extra});
+  const users = [
+    u("u1","R. Karthikeyan","karthik@mail.com","approved","Madurai North",11,{upi:"karthik@okaxis"}),
+    u("u2","S. Meena","meena@mail.com","approved","Thirumangalam",7),
+    u("u3","P. Arun Kumar","arun@mail.com","approved","Usilampatti",5),
+    u("u5","M. Selvam","selvam@mail.com","approved","Vadipatti",15,{valid:now+20*DAY}),
+    u("u4","K. Divya","divya@mail.com","pending","Melur",4,{created:now-2*36e5}),
+  ];
+  const j = (id,village,taluk,type,sno,sub,area,amount,extra={}) => ({id,district:"Madurai",village,taluk,type,sno,sub,area,amount,docs:["Patta","FMB","EC"],deadline:now+6*DAY,urgent:false,status:"open",pay:"none",created:now-DAY,client:{name:"Client "+village,phone:"94430"+String(10000+amount).slice(0,5),address:village+", "+taluk},desc:"",...extra});
+  const jobs = [
+    j("j1","Kottampatti","Melur","Subdivision","214","3B","1.2 acres",4500,{urgent:true,created:now-36e5,desc:"Split the plot into two parts for family partition and prepare the subdivision sketch."}),
+    j("j2","Sholavandan","Vadipatti","Layout","301","","3.5 acres",12000,{docs:["Patta","FMB","Chitta"],created:now-5*36e5}),
+    j("j3","Usilampatti","Usilampatti","Boundary fixing","88","2","2,400 sq.ft",3000,{docs:["Patta","Sale deed"],created:now-26*36e5}),
+    j("h1","Thiruparankundram","Madurai South","Boundary fixing","88","2","2,400 sq.ft",3000,{status:"completed",pay:"pending",by:"u1",claimed:now-6*DAY,done:now-4*DAY}),
+    j("h2","Vadipatti","Vadipatti","FMB sketch","412","1A","0.8 acres",2500,{status:"completed",pay:"paid",by:"u1",claimed:now-13*DAY,done:now-11*DAY,payment:{amount:2500,on:now-10*DAY,method:"UPI",ref:"433912775104"}}),
+    j("h3","Alanganallur","Vadipatti","Layout","77","","3.5 acres",12000,{status:"completed",pay:"paid",by:"u1",claimed:now-25*DAY,done:now-19*DAY,payment:{amount:12000,on:now-17*DAY,method:"Bank transfer",ref:"UTR2211903"}}),
+    j("h4","Samayanallur","Madurai North","Subdivision","157","4","1 acre",4000,{status:"completed",pay:"paid",by:"u1",claimed:now-33*DAY,done:now-27*DAY,payment:{amount:4000,on:now-26*DAY,method:"UPI",ref:"431100982231"}}),
+    j("h5","Peraiyur","Peraiyur","Land measurement","65","","2 acres",3500,{status:"completed",pay:"paid",by:"u2",claimed:now-9*DAY,done:now-7*DAY,payment:{amount:3500,on:now-6*DAY,method:"UPI",ref:"432210056731"}}),
+  ];
+  const alerts = [
+    {id:"a1",type:"new",title:"New surveyor registration",body:"K. Divya from Madurai is waiting for approval.",user:"u4",read:false,at:now-2*36e5},
+    {id:"a2",type:"licence",title:"Licence expires soon",body:"M. Selvam (Madurai): licence expires in 20 days.",user:"u5",read:false,at:now-5*36e5},
+    {id:"a3",type:"done",title:"Job completed",body:"S. Meena finished the job at Peraiyur.",job:"h5",read:true,at:now-7*DAY},
+  ];
+  return {users,jobs,alerts,role:"emp",me:"u1",stack:[{s:"login"}],sel:"Madurai",tmp:{},seq:10,loginAs:"emp",modal:null,toast:null};
+}
+let S = fresh();
+
+// ---------- helpers ----------
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rupees = n => { const s = String(Math.round(Math.abs(n))); const l = s.slice(-3), r = s.slice(0,-3); return "₹" + (r ? r.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + l : l); };
+const fdate = t => t ? new Date(t).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "—";
+const sdate = t => t ? new Date(t).toLocaleDateString("en-IN",{day:"2-digit",month:"short"}) : "—";
+const month = t => new Date(t).toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+const initials = n => n.split(/[ .]/).filter(Boolean).slice(-2).map(w => w[0].toUpperCase()).join("");
+const survey = j => "S.No " + j.sno + (j.sub ? "/" + j.sub : "");
+const user = id => S.users.find(u => u.id === id);
+const job = id => S.jobs.find(j => j.id === id);
+const me = () => user(S.me);
+const cur = () => S.stack[S.stack.length - 1];
+const ACTIVE = ["claimed","assigned","in_progress"];
+const LBL = {open:"Open",claimed:"Taken",assigned:"Assigned",in_progress:"In progress",completed:"Completed",cancelled:"Cancelled"};
+const ICON = {
+  back:'<path d="M15 18l-6-6 6-6"/>',bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/>',
+  map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11l2 2 4-4"/>',
+  list:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',pin:'<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+  done:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 12l3 3 5-6"/>',person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',out:'<path d="M15 4h4v16h-4M10 17l5-5-5-5M15 12H3"/>',dl:'<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>'
+};
+const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+const ustat = s => { const c = {approved:["var(--gs)","var(--g)"],pending:["var(--ambs)","var(--ambi)"],rejected:["var(--reds)","var(--red)"],banned:["var(--reds)","var(--red)"]}[s] || ["#E9E8E1","var(--mut)"]; return `<span class="chip" style="background:${c[0]};color:${c[1]}">${s[0].toUpperCase()+s.slice(1)}</span>`; };
+const jstat = j => j.status==="completed" ? (j.pay==="paid" ? chip("Paid","var(--gs)","var(--g)") : chip("Payment pending","var(--ambs)","var(--ambi)")) : ACTIVE.includes(j.status) ? chip(LBL[j.status],"var(--blus)","var(--blui)") : j.status==="cancelled" ? chip("Cancelled","var(--reds)","var(--red)") : chip("Open","var(--gs)","var(--g)");
+const chip = (t,b,f) => `<span class="chip" style="background:${b};color:${f}">${esc(t)}</span>`;
+const top = (title, sub, back=true, right="") => `<div class="top">${back?`<button class="ib" data-a="back" aria-label="Back">${ico("back")}</button>`:""}<div class="grow">${sub?`<div class="sub">${esc(sub)}</div>`:""}<h2>${esc(title)}</h2></div>${right}</div>`;
+const chips = (opts, on, act) => `<div class="chips">${opts.map(o => `<button class="${o===on||(Array.isArray(on)&&on.includes(o))?"on":""}" data-a="${act}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+const kv = (k,v) => `<div><div class="k">${esc(k)}</div><div class="v">${esc(v||"—")}</div></div>`;
+const totals = js => ({done:js.filter(j=>j.status==="completed").length,active:js.filter(j=>ACTIVE.includes(j.status)).length,paid:js.filter(j=>j.pay==="paid").reduce((a,j)=>a+(j.payment?.amount||j.amount),0),pending:js.filter(j=>j.status==="completed"&&j.pay!=="paid").reduce((a,j)=>a+j.amount,0)});
+const counts = d => ({approved:S.users.filter(u=>u.district===d&&u.status==="approved").length + (EXTRA[d]||0), pending:S.users.filter(u=>u.district===d&&u.status==="pending").length, open:S.jobs.filter(j=>j.district===d&&j.status==="open").length});
+const forShape = n => DISTRICTS.filter(d => d[1]===n).map(d => d[0]);
+function alertAdmin(a){ S.alerts.unshift({id:"a"+(++S.seq),read:false,at:Date.now(),...a}); }
+
+function jobCard(j, opts={}){
+  const foot = opts.foot ?? "";
+  return `<button class="card" data-a="${opts.act||"openJob"}" data-v="${j.id}" style="${j.urgent&&j.status==="open"?"border-color:#F1C7C2":""}">
+    <div class="row" style="align-items:flex-start"><div class="grow"><div class="t15">${esc(j.village)}, ${esc(j.taluk)}</div><div class="mut">${esc(j.type)} · ${survey(j)} · ${esc(j.area)}</div>${opts.by&&j.by?`<div class="mut">Taken by ${esc(user(j.by)?.name)}</div>`:""}</div>
+    <div style="text-align:right"><div class="money">${rupees(j.amount)}</div>${j.urgent&&j.status==="open"?chip("Urgent","var(--reds)","var(--red)"):""}</div></div>
+    <div class="tags">${j.docs.map(d=>`<span class="tag">${esc(d)}</span>`).join("")}<span class="tag" style="background:#FFF1D6">By ${sdate(j.deadline)}</span></div>
+    ${opts.status||foot?`<div class="row"><span class="small grow">${esc(foot)}</span>${opts.status?jstat(j):""}</div>`:""}</button>`;
+}
+
+// ---------- screens ----------
+const V = {};
+
+V.login = () => `<div class="body" style="padding-top:40px;gap:14px">
+  <div style="width:62px;height:62px;border-radius:18px;background:var(--g);display:grid;place-items:center;color:var(--amb)"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><path d="M12 7v6M9 10h6"/></svg></div>
+  <h2 style="font:700 30px/1.1 'Space Grotesk',Inter,sans-serif;margin:6px 0 0">LandMarshal Surveyors</h2>
+  <div class="mut" style="font-size:15px">Land survey jobs for licensed surveyors across Tamil Nadu.</div>
+  <div class="seg"><button class="${S.loginAs==="emp"?"on":""}" data-a="loginAs" data-v="emp">Surveyor</button><button class="${S.loginAs==="admin"?"on":""}" data-a="loginAs" data-v="admin">Admin</button></div>
+  <label class="f">Email<input class="in" id="le" value="${S.loginAs==="admin"?"admin@landmarshal.in":esc(S.tmp.loginEmail||"karthik@mail.com")}"></label>
+  <label class="f">Password<input class="in" type="password" value="demo1234"></label>
+  ${S.loginAs==="emp"?`<div class="small">Demo surveyors: karthik@mail.com (approved), divya@mail.com (waiting), or the email you register with.</div>`:""}
+  <div class="err" id="lerr"></div>
+  <button class="btn" data-a="login">Log in</button>
+  <div class="mut" style="text-align:center;margin-top:16px">New here and hold a surveyor licence?</div>
+  <button class="btn o" data-a="go" data-v="join">Join as a surveyor</button></div>`;
+
+V.join = () => {
+  const t = S.tmp.j || (S.tmp.j = {step:0,photo:false,name:"",email:"",phone:"",otpSent:false,verified:false,gender:"",dob:"1995-06-15",pass:"",district:"Madurai",taluk:"",address:"",pin:"",exp:"",qual:"Diploma – Civil",lic:"",auth:"",valid:"2030-03-31",licFile:false,dgps:"",model:"",dgpsFile:false,types:[],idType:"Voter ID",idFile:false,a1:false,a2:false,err:{}});
+  const e = t.err, er = k => e[k]?`<div class="err">${esc(e[k])}</div>`:"";
+  const titles = ["About you","Location","Licence & equipment","Surveyor agreement"];
+  const file = (k,label) => `<div><div class="f" style="font-size:12px;font-weight:600;margin-bottom:4px">${label}</div>${t[k]?`<div class="row card" style="background:#EEF6F1;border-color:#79B39A;padding:8px 12px"><span class="grow">✓ ${k==="licFile"?"licence_scan.pdf":k==="dgpsFile"?"dgps_invoice.jpg":"voter_id.jpg"}</span><button class="btn o s" style="width:auto;padding:0 12px" data-a="jt" data-v="${k}">Change</button></div>`:`<button class="btn o s" style="border-style:dashed" data-a="jt" data-v="${k}">Upload (photo or PDF)</button>`}${er(k)}</div>`;
+  let body = "";
+  if (t.step===0) body = `
+    <div class="card"><div class="row" style="gap:14px"><div class="photo ${t.photo?"set":""}">${t.photo?initials(t.name||"New Surveyor"):"Your photo"}</div><div class="grow" style="display:flex;flex-direction:column;gap:6px"><div class="t15">Profile photo *</div><div class="small">A clear photo of your face.</div><div class="row" style="gap:6px"><button class="btn s" data-a="jt" data-v="photo">Camera</button><button class="btn o s" data-a="jt" data-v="photo">Gallery</button></div></div></div>${er("photo")}</div>
+    <label class="f">Full name (as on licence) *<input class="in" data-j="name" value="${esc(t.name)}" placeholder="e.g. A. Ramesh"></label>${er("name")}
+    <label class="f">Email *<input class="in" data-j="email" value="${esc(t.email)}" placeholder="you@example.com"></label>${er("email")}
+    <label class="f">Mobile number *<div class="row" style="gap:8px"><input class="in" data-j="phone" value="${esc(t.phone)}" placeholder="10-digit number" inputmode="numeric">${t.verified?`<span class="chip" style="background:var(--gs);color:var(--g)">Verified</span>`:`<button class="btn o s" style="width:auto;padding:0 14px" data-a="otp">${t.otpSent?"Resend":"Send OTP"}</button>`}</div></label>${er("phone")}
+    ${t.otpSent&&!t.verified?`<div class="row" style="gap:8px"><input class="in" id="otp" placeholder="6-digit OTP (demo: 123456)" inputmode="numeric"><button class="btn s" style="width:auto;padding:0 14px" data-a="verify">Verify</button></div>`:""}${er("otp")}
+    <div class="f" style="font-size:12px;font-weight:600">Gender *</div>${chips(["Male","Female","Other","Prefer not to say"],t.gender,"jg")}${er("gender")}
+    <div class="g2"><label class="f">Date of birth *<input class="in" type="date" data-j="dob" value="${esc(t.dob)}"></label><label class="f">Password *<input class="in" type="password" data-j="pass" value="${esc(t.pass)}" placeholder="8+ characters"></label></div>${er("dob")}${er("pass")}`;
+  if (t.step===1) body = `
+    <label class="f">State<select class="in"><option>Tamil Nadu</option></select></label>
+    <label class="f">District *<select class="in" data-j="district">${DISTRICTS.map(d=>`<option ${d[0]===t.district?"selected":""}>${d[0]}</option>`).join("")}</select></label>
+    <div class="small">You will see survey jobs from this district only.</div>
+    <label class="f">Taluk *<input class="in" data-j="taluk" value="${esc(t.taluk)}" placeholder="e.g. Melur"></label>${er("taluk")}
+    <label class="f">Full address *<textarea class="in" data-j="address">${esc(t.address)}</textarea></label>${er("address")}
+    <label class="f">Pincode *<input class="in" data-j="pin" value="${esc(t.pin)}" inputmode="numeric" placeholder="6 digits"></label>${er("pin")}`;
+  if (t.step===2) body = `
+    <div class="g2"><label class="f">Experience (years) *<input class="in" data-j="exp" value="${esc(t.exp)}" inputmode="numeric"></label><label class="f">Qualification *<select class="in" data-j="qual">${["Diploma – Civil","Degree – Civil","Diploma – Surveying","ITI – Surveyor"].map(q=>`<option ${q===t.qual?"selected":""}>${q}</option>`).join("")}</select></label></div>${er("exp")}
+    <label class="f">Government surveyor licence no. *<input class="in" data-j="lic" value="${esc(t.lic)}"></label>${er("lic")}
+    <div class="g2"><label class="f">Issued by *<input class="in" data-j="auth" value="${esc(t.auth)}"></label><label class="f">Valid until *<input class="in" type="date" data-j="valid" value="${esc(t.valid)}"></label></div>${er("auth")}${er("valid")}
+    ${file("licFile","Licence document *")}
+    <div class="f" style="font-size:12px;font-weight:600">Do you own a DGPS? *</div>${chips(["Yes","No"],t.dgps,"jd")}${t.dgps==="No"?`<div class="err">You need your own DGPS to join.</div>`:er("dgps")}
+    ${t.dgps==="Yes"?`<label class="f">DGPS brand & model *<input class="in" data-j="model" value="${esc(t.model)}"></label>${er("model")}${file("dgpsFile","DGPS photo or invoice *")}`:""}
+    <div class="f" style="font-size:12px;font-weight:600">Survey work you can do *</div>${chips(TYPES,t.types,"jty")}${er("types")}`;
+  if (t.step===3) body = `
+    <label class="f">Photo ID type *<select class="in" data-j="idType">${["Voter ID","PAN card","Driving licence","Aadhaar (last 4 digits only)"].map(q=>`<option ${q===t.idType?"selected":""}>${q}</option>`).join("")}</select></label>
+    ${file("idFile","Photo ID *")}
+    <div class="t15" style="font-size:18px;margin-top:6px">Surveyor agreement · <span class="ta" style="font-size:15px;font-weight:600">ஒப்பந்தம்</span></div>
+    <div class="mut">Please read these rules carefully. You must agree to them to join.</div>
+    ${RULES.map((r,i)=>`<div class="rule ${i===2?"w":""}"><span class="num" style="${i===2?"background:var(--red)":""}">${i+1}</span><div><div class="t15" style="${i===2?"color:#8A1C12":""}">${r[0]}</div><div style="font-size:14px">${r[2]}</div><div class="ta" style="font-weight:600;margin-top:4px">${r[1]}</div><div class="ta">${r[3]}</div></div></div>`).join("")}
+    <div class="card"><label class="chk"><input type="checkbox" data-j="a1" ${t.a1?"checked":""}><span>I have read and agree to these rules.<br><span class="ta">இந்த விதிகளைப் படித்து ஒப்புக்கொள்கிறேன்.</span></span></label>${er("a1")}
+    <label class="chk"><input type="checkbox" data-j="a2" ${t.a2?"checked":""}><span>All the details I gave are true.<br><span class="ta">நான் கொடுத்த விவரங்கள் அனைத்தும் உண்மை.</span></span></label>${er("a2")}</div>`;
+  return top(titles[t.step], "Step " + (t.step+1) + " of 4") +
+    `<div class="body"><div class="steps">${[0,1,2,3].map(i=>`<i class="${i<=t.step?"on":""}"></i>`).join("")}</div>${body}</div>
+    <div class="foot">${Object.keys(e).length?`<div class="err">Please fix the fields marked in red.</div>`:""}<button class="btn" data-a="jnext">${t.step<3?"Next: "+titles[t.step+1]:'Agree & submit · <span class="ta" style="color:#fff">ஒப்புக்கொண்டு சமர்ப்பி</span>'}</button></div>`;
+};
+
+V.status = () => {
+  const u = me(); const p = u.status==="pending";
+  const msg = {pending:["Registration successful","Your application is waiting for admin approval. You'll get an email and SMS when you can log in."],rejected:["Application not approved","Reason: "+u.reason],suspended:["Account suspended","Reason: "+u.reason],blocked:["Account blocked","Reason: "+u.reason],banned:["Account banned","You broke the surveyor agreement. Reason: "+u.reason]}[u.status];
+  return `<div class="body" style="align-items:center;text-align:center;padding-top:56px;gap:14px">
+    <div style="width:92px;height:92px;border-radius:50%;background:${p?"var(--gs)":"var(--reds)"};display:grid;place-items:center;color:${p?"var(--g)":"var(--red)"};font-size:42px;font-weight:700">${p?"✓":"!"}</div>
+    <h2 style="font:700 26px/1.15 'Space Grotesk',Inter,sans-serif;margin:8px 0 0">${msg[0]}</h2><div class="mut" style="font-size:15px">${esc(msg[1])}</div>
+    ${p?`<div class="card" style="text-align:left;width:100%"><div class="row"><span class="num">✓</span><div><div class="t15">Application submitted</div><div class="small">${fdate(u.created)}</div></div></div><div class="row"><span class="num" style="background:var(--amb);color:var(--ink)">…</span><div><div class="t15">Admin checking your licence</div><div class="small">Usually within 1–2 working days</div></div></div><div class="row"><span class="num" style="background:#fff;border:2px solid #C9C8BF;color:var(--mut)">3</span><div><div class="t15" style="color:var(--mut)">Approved – log in and see jobs</div><div class="small">Jobs in ${esc(u.district)} district</div></div></div></div>
+    <div class="note2" style="text-align:left">Demo: switch to the <b>Admin side</b> and approve ${esc(u.name)} in Approvals, then come back and log in.</div>`:""}
+    <button class="btn o" style="margin-top:auto" data-a="logout">Back to login</button></div>`;
+};
+
+// --- surveyor ---
+function empNav(tab){ return `<nav class="nav">${[["feed","pin","Available"],["mine","done","My jobs"],["profile","person","Profile"]].map(([s,i,l])=>`<button class="${tab===s?"on":""}" data-a="tab" data-v="${s}">${ico(i)}${l}</button>`).join("")}</nav>`; }
+
+V.feed = () => {
+  const u = me(); const sort = S.tmp.sort||"Newest";
+  let js = S.jobs.filter(j=>j.status==="open"&&j.district===u.district);
+  js.sort((a,b)=> (b.urgent-a.urgent) || (sort==="Newest" ? b.created-a.created : b.amount-a.amount));
+  return top("Jobs in "+u.district, "Vanakkam, "+u.name.split(/[ .]/).filter(w=>w.length>1).pop(), false) +
+    `<div class="body"><div class="mut">${js.length} open jobs · only your district is shown</div>${chips(["Newest","Highest pay"],sort,"sort")}
+    ${js.length?js.map(j=>jobCard(j)).join(""):`<div class="mut" style="text-align:center;padding:40px 0">No open jobs right now. You'll get a notification when one is posted.</div>`}</div>` + empNav("feed");
+};
+
+V.job = () => {
+  const j = job(cur().v); const mine = j.by===S.me;
+  return top(j.village, j.district+" · "+j.taluk) + `<div class="body">
+    <div class="hero row" style="align-items:flex-end"><div class="grow"><div class="k">You will be paid</div><div style="font:700 32px 'Space Grotesk',Inter,sans-serif">${rupees(j.amount)}</div></div>${j.urgent?chip("Urgent","var(--amb)","var(--ink)"):""}</div>
+    ${j.status!=="open"?`<div class="row"><b>Status:</b>${jstat(j)}</div>`:""}
+    <div class="card"><div class="g2">${kv("Survey type",j.type)}${kv("Survey no.",j.sno+(j.sub?"/"+j.sub:""))}${kv("Land area",j.area)}${kv("Complete by",fdate(j.deadline))}</div>${j.desc?kv("Work",j.desc):""}</div>
+    <div class="t15" style="font-size:13px">Documents available</div><div class="tags">${j.docs.map(d=>`<span class="tag">${esc(d)}</span>`).join("")}</div>
+    <div class="note2">🔒 Client name and contact stay hidden. The admin will call you and share them after you accept.</div>
+    ${mine&&j.status==="completed"?`<div class="card"><div class="t15">Payment</div>${j.payment?`${kv("Paid",rupees(j.payment.amount)+" on "+fdate(j.payment.on))}${kv("Method",j.payment.method)}${kv("Reference / UTR",j.payment.ref)}`:`<div class="mut">Payment pending. The admin pays after the work is confirmed.</div>`}</div>`:""}
+    </div>${j.status==="open"?`<div class="foot"><button class="btn" data-a="accept">Accept this job</button><div class="small" style="text-align:center">Only one surveyor can take each job, first to accept gets it.</div></div>`:""}`;
+};
+
+V.mine = () => {
+  const js = S.jobs.filter(j=>j.by===S.me); const tab = S.tmp.mt||"History"; const t = totals(js);
+  const range = S.tmp.range||"All time"; const since = range==="This month"?new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime():range==="Last 3 months"?new Date(new Date().getFullYear(),new Date().getMonth()-2,1).getTime():0;
+  const act = js.filter(j=>ACTIVE.includes(j.status));
+  const hist = js.filter(j=>j.status==="completed"&&j.done>=since).sort((a,b)=>b.done-a.done);
+  let groups = ""; let last = "";
+  hist.forEach(j=>{ const m = month(j.done); if (m!==last){ groups += `<div class="lbl">${m.toUpperCase()}</div>`; last = m; } groups += jobCard(j,{status:true,foot:"Completed "+sdate(j.done)}); });
+  return top("My jobs","",false) + `<div class="body"><div class="seg"><button class="${tab==="Active"?"on":""}" data-a="mt" data-v="Active">Active · ${act.length}</button><button class="${tab==="History"?"on":""}" data-a="mt" data-v="History">History</button></div>
+  ${tab==="Active" ? (act.length?act.map(j=>jobCard(j,{status:true,foot:"Taken "+sdate(j.claimed)})).join(""):`<div class="mut" style="text-align:center;padding:30px 0">No active jobs. Accept a job from Available.</div>`)
+  : `<div class="g3"><div class="card"><div class="t15" style="font-size:19px">${t.done}</div><div class="small">Jobs done</div></div><div class="card"><div class="t15" style="font-size:17px;color:var(--g)">${rupees(t.paid)}</div><div class="small">Total earned</div></div><div class="card"><div class="t15" style="font-size:17px;color:var(--ambi)">${rupees(t.pending)}</div><div class="small">Pending pay</div></div></div>
+     ${chips(["All time","This month","Last 3 months"],range,"range")}${groups||`<div class="mut" style="text-align:center;padding:30px 0">No finished jobs in this period.</div>`}`}</div>` + empNav("mine");
+};
+
+V.profile = () => {
+  const u = me();
+  return top("Profile","",false) + `<div class="body">
+    <div class="card"><div class="row"><div class="av big">${initials(u.name)}</div><div class="grow"><div class="t15" style="font-size:18px">${esc(u.name)}</div><div class="mut">${esc(u.district)} · ${esc(u.taluk)}</div>${ustat(u.status)}</div></div><button class="btn o s" data-a="toast" data-v="In the app this opens your gallery to change your photo.">Change photo</button></div>
+    <div class="card"><div class="t15">My details</div>${kv("Mobile","+91 "+u.phone)}${kv("Email",u.email)}${kv("Licence no.",u.licence)}${kv("Licence valid until",fdate(u.valid))}${kv("DGPS",u.dgps)}<div class="small">To change these details, contact the admin.</div></div>
+    <div class="card"><div class="t15">Where should the admin pay you?</div><div class="small">Only you and the admin can see this.</div><label class="f">UPI ID<input class="in" id="upi" value="${esc(u.upi)}" placeholder="name@bank"></label><button class="btn s" data-a="saveUpi">Save payment details</button></div>
+    <button class="btn r" data-a="logout">Sign out</button></div>` + empNav("profile");
+};
+
+// --- admin ---
+function adminNav(tab){
+  const pend = S.users.filter(u=>u.status==="pending").length, unread = S.alerts.filter(a=>!a.read).length;
+  return `<nav class="nav">${[["map","map","Map",0],["approvals","users","Approvals",pend],["jobs","list","Jobs",0],["alerts","bell","Alerts",unread]].map(([s,i,l,b])=>`<button class="${tab===s?"on":""}" data-a="tab" data-v="${s}">${ico(i)}${l}${b?`<span class="badge">${b}</span>`:""}</button>`).join("")}</nav>`;
+}
+const FILL = n => n<=0?"#E3E8E2":n<5?"#BFD8CB":n<10?"#79B39A":"#0B5D4B";
+
+V.map = () => {
+  const sel = S.sel; const pend = S.users.filter(u=>u.status==="pending").length; const toPay = S.jobs.filter(j=>j.status==="completed"&&j.pay!=="paid").length;
+  const fill = sh => FILL(forShape(sh.name).reduce((a,d)=>a+counts(d).approved,0));
+  const paths = MAP.shapes.filter(s=>s.name!==sel).concat(MAP.shapes.filter(s=>s.name===sel)).map(s=>`<path class="d ${s.name===sel?"sel":""}" d="${s.d}" fill="${fill(s)}" data-a="pick" data-v="${s.name}" tabindex="0" role="button" aria-label="${s.name}"><title>${s.name}</title></path>`).join("");
+  const labels = MAP.shapes.map(s=>{ const dark = fill(s)==="#0B5D4B" && !s.labelOutside; return `<text class="ml ${dark?"w":""} ${s.name===sel?"sel":""}" x="${s.lx}" y="${s.ly+2.3}" text-anchor="${s.labelOutside?"start":"middle"}">${s.name}</text>`; }).join("");
+  const ds = forShape(sel);
+  return top("Tamil Nadu","Admin · LandMarshal Surveyors",false,`<button class="ib" data-a="go" data-v="post" aria-label="Post a job">${ico("plus")}</button>`) +
+  `<div class="body" style="gap:8px"><div class="chips"><button data-a="tab" data-v="approvals">Approvals waiting · ${pend}</button><button data-a="toPay">To pay · ${toPay}</button></div>
+   <div class="small">Hover or press a district: it glows. Tap to select.</div>
+   <div class="map"><svg viewBox="-10 -10 ${MAP.width+52} ${MAP.height+20}" role="group" aria-label="Tamil Nadu districts">${paths}${labels}</svg></div>
+   <div class="legend">Surveyors <i style="background:#E3E8E2"></i>0 <i style="background:#BFD8CB"></i>1–4 <i style="background:#79B39A"></i>5–9 <i style="background:#0B5D4B"></i>10+</div>
+   <div class="card">${ds.map(d=>{const c=counts(d);return `<div class="row"><div class="grow"><div class="t15" style="font-size:17px">${d}</div><div class="mut">${c.approved} approved · ${c.pending} pending · ${c.open} open jobs</div></div><button class="btn s" style="width:auto;padding:0 16px" data-a="go" data-v="district" data-w="${d}">Open</button></div>`;}).join("")}</div></div>` + adminNav("map");
+};
+
+function empRow(u, sub){ return `<button class="card" data-a="go" data-v="review" data-w="${u.id}"><div class="row"><div class="av">${initials(u.name)}</div><div class="grow"><div class="t15">${esc(u.name)}</div><div class="small">${esc(sub)}</div></div>${ustat(u.status)}</div></button>`; }
+
+V.approvals = () => {
+  const list = S.users.filter(u=>u.status==="pending");
+  return top("Waiting for approval","",false) + `<div class="body">${list.length?list.map(u=>empRow(u,`${u.district} · ${u.exp} yrs · applied ${sdate(u.created)}`)).join(""):`<div class="mut" style="text-align:center;padding:40px 0">No new registrations.</div>`}</div>` + adminNav("approvals");
+};
+
+V.district = () => {
+  const d = cur().w; const f = S.tmp.df||"All"; const q = (S.tmp.q||"").toLowerCase();
+  const all = S.users.filter(u=>u.district===d); const js = S.jobs.filter(j=>j.district===d);
+  const shown = all.filter(u=>(f==="All"||u.status===f.toLowerCase())&&(!q||u.name.toLowerCase().includes(q)||u.licence.toLowerCase().includes(q))).sort((a,b)=>(a.status!=="pending")-(b.status!=="pending"));
+  return top(d,"District",true,`<button class="ib" data-a="go" data-v="post" data-w="${d}" aria-label="Post a job here">${ico("plus")}</button>`) + `<div class="body">
+    <div class="g3"><div class="card"><div class="t15" style="font-size:19px">${js.filter(j=>j.status==="open").length}</div><div class="small">Open jobs</div></div><div class="card"><div class="t15" style="font-size:19px">${js.filter(j=>ACTIVE.includes(j.status)).length}</div><div class="small">In progress</div></div><div class="card"><div class="t15" style="font-size:19px">${js.filter(j=>j.status==="completed").length}</div><div class="small">Completed</div></div></div>
+    <input class="in" id="search" placeholder="Search name or licence number" value="${esc(S.tmp.q||"")}">
+    ${chips(["All","Approved","Pending","Suspended","Banned"],f,"df")}
+    ${shown.map(u=>{const a=S.jobs.filter(j=>j.by===u.id&&ACTIVE.includes(j.status)).length;return empRow(u,`${u.exp} yrs · ${u.taluk} · ${a} active job${a===1?"":"s"}`);}).join("")||`<div class="mut" style="text-align:center;padding:24px 0">${all.length?"No surveyors match.":"No demo surveyors in this district (the map counts are sample numbers)."}</div>`}</div>`;
+};
+
+V.review = () => {
+  const u = user(cur().w);
+  const acts = u.status==="pending" ? `<div class="small" style="text-align:center">Approving sends a login confirmation by email and SMS</div><div class="g2"><button class="btn r" data-a="reason" data-v="rejected">Reject</button><button class="btn" data-a="approve">Approve</button></div>`
+    : u.status==="approved" ? `<div class="g3"><button class="btn r s" style="color:var(--ambi);border-color:var(--ambi)" data-a="reason" data-v="suspended">Suspend</button><button class="btn r s" data-a="reason" data-v="blocked">Block</button><button class="btn r s" data-a="reason" data-v="banned">Ban</button></div>`
+    : u.status==="banned" ? `<div class="err" style="font-size:14px;font-weight:600">This surveyor is banned.</div>` : `<div class="g2"><button class="btn" data-a="approve">Reactivate</button><button class="btn r" data-a="reason" data-v="banned">Ban</button></div>`;
+  return top(u.status==="pending"?"Review application":"Surveyor","") + `<div class="body">
+    <div class="card"><div class="row"><div class="av big">${initials(u.name)}</div><div class="grow"><div class="t15" style="font-size:19px">${esc(u.name)}</div><div class="mut">${esc(u.district)} · ${esc(u.taluk)}</div></div>${ustat(u.status)}</div>
+    ${u.reason&&u.status!=="approved"?`<div class="err">Reason: ${esc(u.reason)}</div>`:""}
+    <div class="g2"><button class="btn o s" data-a="toast" data-v="Calling +91 ${u.phone}… (opens the phone app in the real app)">Call</button><button class="btn o s" data-a="toast" data-v="Opening WhatsApp chat with +91 ${u.phone}… (real app only)">WhatsApp</button></div>
+    <button class="btn o s" data-a="go" data-v="history" data-w="${u.id}">Job history</button></div>
+    <div class="card"><div class="g2">${kv("Mobile (OTP verified)","+91 "+u.phone)}${kv("Email",u.email)}${kv("Experience",u.exp+" years")}${kv("Licence no.",u.licence)}${kv("Valid until",fdate(u.valid))}${kv("DGPS",u.dgps)}</div></div>
+    <div class="t15" style="font-size:13px">Uploaded documents</div>
+    ${["Surveyor licence","DGPS ownership proof","Photo ID · Voter ID"].map(d=>`<div class="card"><div class="row"><span class="grow t15" style="font-size:14px">📄 ${d}</span><button class="btn o s" style="width:auto;padding:0 14px" data-a="toast" data-v="The real app opens the uploaded file here (screenshots are blocked on this screen).">View</button></div></div>`).join("")}
+    <div class="card"><div class="t15">Payment details</div>${u.upi?kv("UPI ID",u.upi):`<div class="mut">Not added yet. The surveyor adds these in their Profile.</div>`}</div>
+    </div><div class="foot">${acts}</div>`;
+};
+
+V.history = () => {
+  const u = user(cur().w); const f = S.tmp.hf||"All"; const all = S.jobs.filter(j=>j.by===u.id); const t = totals(all);
+  const shown = all.filter(j=>f==="All"||(f==="Active"&&ACTIVE.includes(j.status))||(f==="Completed"&&j.status==="completed")||(f==="Pay pending"&&j.status==="completed"&&j.pay!=="paid")).sort((a,b)=>(b.claimed||0)-(a.claimed||0));
+  return top("Job history","",true,`<button class="ib" data-a="toast" data-v="The real app creates a PDF of this history and opens the share sheet." aria-label="Download PDF">${ico("dl")}</button>`) + `<div class="body">
+    <div class="card"><div class="row"><div class="av">${initials(u.name)}</div><div class="grow"><div class="t15">${esc(u.name)}</div><div class="small">${esc(u.district)} · ${u.exp} yrs</div></div>${ustat(u.status)}</div></div>
+    <div class="g3"><div class="card"><div class="t15" style="font-size:19px">${t.done}</div><div class="small">Completed</div></div><div class="card"><div class="t15" style="font-size:19px">${t.active}</div><div class="small">Active</div></div><div class="card"><div class="t15" style="font-size:17px;color:var(--g)">${rupees(t.paid)}</div><div class="small">Total paid</div></div></div>
+    ${chips(["All","Active","Completed","Pay pending"],f,"hf")}
+    ${shown.map(j=>jobCard(j,{act:"openAdminJob",status:true,foot:j.done?`${sdate(j.claimed)} → ${sdate(j.done)} · ${Math.max(1,Math.round((j.done-j.claimed)/DAY))} days`:`Taken ${sdate(j.claimed)} · due ${sdate(j.deadline)}`})).join("")||`<div class="mut" style="text-align:center;padding:24px 0">No jobs here.</div>`}</div>`;
+};
+
+V.jobs = () => {
+  const f = S.tmp.jf||"All";
+  const m = j => f==="All"||(f==="Open"&&j.status==="open")||(f==="Taken / in progress"&&ACTIVE.includes(j.status))||(f==="Payment pending"&&j.status==="completed"&&j.pay!=="paid")||(f==="Paid"&&j.pay==="paid")||(f==="Cancelled"&&j.status==="cancelled");
+  const js = S.jobs.filter(m).sort((a,b)=>b.created-a.created);
+  return top("All jobs","",false,`<button class="ib" data-a="go" data-v="post" aria-label="Post a job">${ico("plus")}</button>`) + `<div class="body">${chips(["All","Open","Taken / in progress","Payment pending","Paid","Cancelled"],f,"jf")}
+    ${js.map(j=>jobCard(j,{act:"openAdminJob",status:true,by:true,foot:j.district+" · posted "+sdate(j.created)})).join("")||`<div class="mut" style="text-align:center;padding:30px 0">No jobs here.</div>`}</div>` + adminNav("jobs");
+};
+
+V.ajob = () => {
+  const j = job(cur().v); const w = j.by && user(j.by);
+  const A = {open:[["Cancel job","cancelled"]],claimed:[["Mark assigned (client details shared)","assigned"],["Mark work completed","completed"],["Reopen job for others","open"]],assigned:[["Mark in progress","in_progress"],["Mark work completed","completed"],["Reopen job for others","open"]],in_progress:[["Mark work completed","completed"],["Reopen job for others","open"]],cancelled:[["Reopen job","open"]]}[j.status]||[];
+  return top(j.village, j.district+" · "+j.taluk) + `<div class="body">
+    <div class="card"><div class="row"><span class="grow money" style="font-size:26px">${rupees(j.amount)}</span>${jstat(j)}</div><div class="g2">${kv("Survey type",j.type)}${kv("Survey no.",survey(j))}${kv("Land area",j.area)}${kv("Complete by",fdate(j.deadline))}</div>${kv("Documents",j.docs.join(", "))}
+    <div class="row"><div class="grow"><div class="t15" style="color:var(--red)">Urgent</div><div class="small">Shown first with an Urgent tag</div></div><button class="sw ${j.urgent?"on":""}" data-a="urgent" ${j.status!=="open"?"disabled":""} aria-label="Urgent" aria-pressed="${j.urgent}"></button></div></div>
+    <div class="card" style="background:#FFF6E6;border-color:#F0D9AE"><div class="t15" style="color:#6B4200">🔒 Client details · only you can see this</div>${kv("Name",j.client.name)}${kv("Phone","+91 "+j.client.phone)}${kv("Address",j.client.address)}</div>
+    ${w?`<div class="card"><div class="t15">Surveyor</div>${kv("Taken by",w.name+" on "+fdate(j.claimed))}<div class="g2"><button class="btn o s" data-a="toast" data-v="Calling +91 ${w.phone}… (real app only)">Call</button><button class="btn o s" data-a="toast" data-v="WhatsApp opens with the job and client details ready to send (real app only).">WhatsApp</button></div><button class="btn o s" data-a="go" data-v="review" data-w="${w.id}">View surveyor</button></div>`:""}
+    ${j.payment?`<div class="card"><div class="t15">Payment recorded</div><div class="g2">${kv("Amount",rupees(j.payment.amount))}${kv("Paid on",fdate(j.payment.on))}${kv("Method",j.payment.method)}${kv("UTR / reference",j.payment.ref)}</div><button class="btn o s" data-a="go" data-v="pay" data-w="${j.id}">Edit payment</button></div>`:""}
+    ${A.map(([l,s])=>`<button class="btn ${s==="open"||s==="cancelled"?"r":"o"} s" data-a="jstatus" data-v="${s}" data-w="${esc(l)}">${l}</button>`).join("")}
+    </div>${j.status==="completed"&&j.pay!=="paid"?`<div class="foot"><button class="btn" data-a="go" data-v="pay" data-w="${j.id}">Update payment</button></div>`:""}`;
+};
+
+V.post = () => {
+  const p = S.tmp.p || (S.tmp.p = {district:cur().w||"Madurai",taluk:"",village:"",type:"",sno:"",sub:"",area:"",docs:["Patta"],amount:"",date:new Date(now+7*DAY).toISOString().slice(0,10),urgent:false,cname:"",cphone:"",err:{}});
+  const er = k => p.err[k]?`<div class="err">${esc(p.err[k])}</div>`:"";
+  return top("Post a survey job","") + `<div class="body">
+    <div class="g2"><label class="f">District *<select class="in" data-p="district">${DISTRICTS.map(d=>`<option ${d[0]===p.district?"selected":""}>${d[0]}</option>`).join("")}</select></label><label class="f">Taluk *<input class="in" data-p="taluk" value="${esc(p.taluk)}"></label></div>${er("taluk")}
+    <label class="f">Village / area *<input class="in" data-p="village" value="${esc(p.village)}"></label>${er("village")}
+    <div class="f" style="font-size:12px;font-weight:600">Survey type *</div>${chips(TYPES,p.type,"pt")}${er("type")}
+    <div class="g3"><label class="f">Survey no. *<input class="in" data-p="sno" value="${esc(p.sno)}" inputmode="numeric"></label><label class="f">Sub-division no.<input class="in" data-p="sub" value="${esc(p.sub)}" placeholder="e.g. 3B"></label><label class="f">Land area<input class="in" data-p="area" value="${esc(p.area)}"></label></div>${er("sno")}${er("sub")}
+    <div class="f" style="font-size:12px;font-weight:600">Documents available</div>${chips(DOCS,p.docs,"pd")}
+    <div class="g2"><label class="f">Amount to surveyor (₹) *<input class="in" data-p="amount" value="${esc(p.amount)}" inputmode="numeric"></label><label class="f">Complete by *<input class="in" type="date" data-p="date" value="${esc(p.date)}"></label></div>${er("amount")}
+    <div class="card" style="border:1.5px solid var(--red)"><div class="row"><div class="grow"><div class="t15" style="color:#8A1C12">⚡ Mark as urgent</div><div class="small">Shows an Urgent tag and sends a priority alert to surveyors</div></div><button class="sw ${p.urgent?"on":""}" data-a="pu" aria-label="Mark as urgent" aria-pressed="${p.urgent}"></button></div></div>
+    <div class="card" style="background:#FFF6E6;border-color:#F0D9AE"><div class="t15" style="color:#6B4200">🔒 Client details · only you can see this</div><div class="g2"><label class="f">Client name *<input class="in" data-p="cname" value="${esc(p.cname)}"></label><label class="f">Client phone *<input class="in" data-p="cphone" value="${esc(p.cphone)}" inputmode="numeric"></label></div>${er("cname")}${er("cphone")}</div>
+    </div><div class="foot"><button class="btn" data-a="postJob">Post to ${esc(p.district)} surveyors</button></div>`;
+};
+
+V.pay = () => {
+  const j = job(cur().w); const w = user(j.by);
+  const f = S.tmp.pf || (S.tmp.pf = {amount:String(j.payment?.amount||j.amount),date:new Date(j.payment?.on||Date.now()).toISOString().slice(0,10),method:j.payment?.method||"UPI",ref:j.payment?.ref||"",err:""});
+  return top("Update payment", j.village+" · "+survey(j)) + `<div class="body">
+    <div class="row card" style="justify-content:space-between;font-size:12px;font-weight:600"><span>✓ Taken</span><span style="flex:1;height:2px;background:var(--g)"></span><span>✓ Work done</span><span style="flex:1;height:2px;background:#DAD9D1"></span><span style="color:var(--ambi)">● Paid</span></div>
+    <div class="hero" style="display:flex;flex-direction:column;gap:10px"><div class="row"><div class="grow"><div class="k" style="font-size:12px">Amount to pay</div><div style="font:700 30px 'Space Grotesk',Inter,sans-serif">${rupees(j.amount)}</div></div>${j.pay==="paid"?chip("Paid","#fff","var(--g)"):chip("Pending","var(--amb)","var(--ink)")}</div>
+    <div class="g2">${kv("Pay to",w.name)}${kv("Work completed",fdate(j.done))}${kv("UPI ID",w.upi||"Not added")}${kv("Bank account","Not added")}</div></div>
+    <div class="small" style="background:#EFEFEA;border-radius:12px;padding:10px 12px">ⓘ The app does not send money. Pay from your bank or UPI app first, then record the payment here.</div>
+    <div class="g2"><label class="f">Amount paid (₹)<input class="in" data-q="amount" value="${esc(f.amount)}" inputmode="numeric"></label><label class="f">Paid on<input class="in" type="date" data-q="date" value="${esc(f.date)}"></label></div>
+    <div class="f" style="font-size:12px;font-weight:600">Paid by</div>${chips(["UPI","Bank transfer","Cash","Cheque"],f.method,"pm")}
+    <label class="f">UTR / transaction reference<input class="in" data-q="ref" value="${esc(f.ref)}" placeholder="e.g. 12-digit UTR number"></label>
+    <button class="btn o s" style="border-style:dashed" data-a="toast" data-v="In the real app you can attach a screenshot of the payment.">Attach payment screenshot (optional)</button>
+    </div><div class="foot">${f.err?`<div class="err">${esc(f.err)}</div>`:""}<button class="btn" data-a="savePay">Mark as paid &amp; notify surveyor</button></div>`;
+};
+
+V.alerts = () => {
+  const lab = {claimed:["Job taken","var(--gs)","var(--g)"],new:["New registration","var(--ambs)","var(--ambi)"],licence:["Licence expiring","var(--reds)","var(--red)"],done:["Work done","var(--blus)","var(--blui)"]};
+  return top("Alerts","",false) + `<div class="body">${S.alerts.map(a=>{const l=lab[a.type]||lab.done;return `<div class="card" style="${a.read?"":"border-color:var(--g)"}"><button style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:5px" data-a="openAlert" data-v="${a.id}"><div class="row">${chip(l[0],l[1],l[2])}<span class="small">${sdate(a.at)}</span></div><div class="t15">${esc(a.title)}</div><div style="font-size:14px">${esc(a.body)}</div></button>
+    ${a.type==="claimed"?`<div class="g2"><button class="btn o s" data-a="toast" data-v="Calling the surveyor… (real app only)">Call</button><button class="btn o s" data-a="toast" data-v="Opening WhatsApp… (real app only)">WhatsApp</button></div>`:""}</div>`;}).join("")}</div>` + adminNav("alerts");
+};
+
+// ---------- modals ----------
+function modalHtml(){
+  const m = S.modal; if (!m) return "";
+  if (m.k==="accept") { const j = job(cur().v); return `<div class="modal"><div class="sheet" role="dialog" aria-label="Accept this job?"><div class="t15" style="font-size:19px">Accept this job?</div><div class="v">${esc(j.village)} · ${esc(j.type)} · ${rupees(j.amount)}</div><div>${RULES[1][2]}</div><div class="ta">${RULES[1][3]}</div><div class="g2"><button class="btn o" data-a="close">Cancel</button><button class="btn" data-a="doAccept">Yes, accept</button></div></div></div>`; }
+  if (m.k==="reason") return `<div class="modal"><div class="sheet" role="dialog"><div class="t15" style="font-size:19px">${{rejected:"Reject application",suspended:"Suspend surveyor",blocked:"Block surveyor",banned:"Ban permanently"}[m.v]}</div><label class="f">Reason (sent to the surveyor)<textarea class="in" id="reason" placeholder="e.g. Licence number does not match the document"></textarea></label><div class="err" id="rerr"></div><div class="g2"><button class="btn o" data-a="close">Cancel</button><button class="btn r" data-a="doReason">${{rejected:"Reject",suspended:"Suspend",blocked:"Block",banned:"Ban"}[m.v]}</button></div></div></div>`;
+  if (m.k==="confirm") return `<div class="modal"><div class="sheet" role="dialog"><div class="t15" style="font-size:19px">${esc(m.label)}?</div><div class="mut">${{completed:"Confirm the work is finished. The job moves to Payment pending, ready for you to pay the surveyor.",assigned:"Confirm you have shared the client details with the surveyor.",in_progress:"The surveyor has started the work.",open:"The job is shown to the district again (the surveyor is removed from it).",cancelled:"The job is removed from the surveyors' list."}[m.v]}</div><div class="g2"><button class="btn o" data-a="close">Cancel</button><button class="btn" data-a="doStatus">Confirm</button></div></div></div>`;
+  return "";
+}
+
+// ---------- render ----------
+const app = typeof document!=="undefined" ? document.getElementById("app") : null;
+function html(){ const c = cur(); return (V[c.s]||V.login)() + modalHtml() + (S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:""); }
+let tt;
+function render(){ if (!app) return; const b = app.querySelector(".body"); const sc = b?b.scrollTop:0; const same = render.last===S.stack.length+cur().s; app.innerHTML = html(); render.last = S.stack.length+cur().s; const nb = app.querySelector(".body"); if (nb&&same) nb.scrollTop = sc; syncSide(); }
+function toast(t){ S.toast = t; render(); clearTimeout(tt); tt = setTimeout(()=>{ S.toast=null; render(); }, 3200); }
+function go(s, extra={}){ S.stack.push({s,...extra}); S.modal=null; render(); }
+function home(s){ S.stack = [{s}]; S.modal=null; render(); }
+function syncSide(){ if (typeof document==="undefined") return; document.getElementById("asAdmin").classList.toggle("on", S.role==="admin"&&cur().s!=="login"); document.getElementById("asEmp").classList.toggle("on", S.role==="emp"&&cur().s!=="login"); }
+
+function readInputs(){
+  if (!app) return;
+  app.querySelectorAll("[data-j]").forEach(el=>{ S.tmp.j[el.dataset.j] = el.type==="checkbox" ? el.checked : el.value; });
+  app.querySelectorAll("[data-p]").forEach(el=>{ S.tmp.p[el.dataset.p] = el.value; });
+  app.querySelectorAll("[data-q]").forEach(el=>{ S.tmp.pf[el.dataset.q] = el.value; });
+}
+
+function validateJoin(t){
+  const e = {};
+  if (t.step===0){ if(!t.photo)e.photo="Add a profile photo"; if(!t.name.trim())e.name="Name is required"; if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(t.email.trim()))e.email="Enter a valid email"; else if(S.users.some(u=>u.email===t.email.trim()))e.email="An account already exists with this email"; if(!/^[6-9]\d{9}$/.test(t.phone))e.phone="Enter a 10-digit mobile number"; else if(!t.verified)e.otp="Verify your mobile number with the OTP"; if(!t.gender)e.gender="Select an option"; const age=(Date.now()-new Date(t.dob))/(365.25*DAY); if(!t.dob||age<18)e.dob="You must be at least 18 years old"; if(t.pass.length<8)e.pass="Password must be at least 8 characters"; }
+  if (t.step===1){ if(!t.taluk.trim())e.taluk="Taluk is required"; if(!t.address.trim())e.address="Address is required"; if(!/^[1-9]\d{5}$/.test(t.pin))e.pin="Enter a 6-digit pincode"; }
+  if (t.step===2){ if(!/^\d{1,2}$/.test(t.exp))e.exp="Enter years of experience"; if(!t.lic.trim())e.lic="Licence number is required"; if(!t.auth.trim())e.auth="Issuing office is required"; if(!t.valid||new Date(t.valid)<new Date())e.valid="This licence has expired"; if(!t.licFile)e.licFile="Upload your licence"; if(t.dgps!=="Yes")e.dgps="You need your own DGPS to join"; else { if(!t.model.trim())e.model="DGPS brand and model is required"; if(!t.dgpsFile)e.dgpsFile="Upload a DGPS photo or invoice"; } if(!t.types.length)e.types="Select at least one"; }
+  if (t.step===3){ if(!t.idFile)e.idFile="Upload your photo ID"; if(!t.a1)e.a1="You must agree to the rules"; if(!t.a2)e.a2="Please confirm your details are true"; }
+  return e;
+}
+
+const ACT = {
+  back(){ if (S.stack.length>1){ S.stack.pop(); S.modal=null; if(cur().s!=="post")delete S.tmp.p; delete S.tmp.pf; render(); } else if (cur().s==="join") home("login"); },
+  go(v,w){ if (v==="join"){ delete S.tmp.j; S.role="emp"; } if (v==="post") delete S.tmp.p; if (v==="pay") delete S.tmp.pf; go(v,{w}); },
+  loginAs(v){ S.loginAs=v; render(); },
+  login(){
+    if (S.loginAs==="admin"){ S.role="admin"; home("map"); return; }
+    const email = app.querySelector("#le").value.trim(); const u = S.users.find(x=>x.email===email);
+    if (!u){ app.querySelector("#lerr").textContent = "No account found with this email."; return; }
+    S.role="emp"; S.me=u.id; S.tmp.loginEmail=email; home(u.status==="approved"?"feed":"status");
+  },
+  logout(){ S.loginAs = S.role; home("login"); },
+  tab(v){ S.tmp={loginEmail:S.tmp.loginEmail}; home(v); },
+  toast(v){ toast(v); },
+  close(){ S.modal=null; render(); },
+  // join
+  jt(v){ readInputs(); S.tmp.j[v]=true; render(); },
+  jg(v){ readInputs(); S.tmp.j.gender=v; render(); },
+  jd(v){ readInputs(); S.tmp.j.dgps=v; render(); },
+  jty(v){ readInputs(); const a=S.tmp.j.types; a.includes(v)?a.splice(a.indexOf(v),1):a.push(v); render(); },
+  otp(){ readInputs(); const t=S.tmp.j; if(!/^[6-9]\d{9}$/.test(t.phone)){ t.err={phone:"Enter a 10-digit mobile number"}; render(); return; } t.otpSent=true; t.err={}; render(); toast("OTP sent to +91 "+t.phone+". Demo OTP: 123456"); },
+  verify(){ readInputs(); const t=S.tmp.j; if (app.querySelector("#otp").value.trim()==="123456"){ t.verified=true; t.err={}; } else t.err={otp:"The OTP is wrong. Demo OTP is 123456."}; render(); },
+  jnext(){ readInputs(); const t=S.tmp.j; t.err=validateJoin(t); if (Object.keys(t.err).length){ render(); app.querySelector(".body").scrollTop=0; return; }
+    if (t.step<3){ t.step++; render(); app.querySelector(".body").scrollTop=0; return; }
+    const id="n"+(++S.seq); S.users.push({id,name:t.name.trim(),email:t.email.trim(),phone:t.phone,status:"pending",district:t.district,taluk:t.taluk,exp:+t.exp,licence:t.lic,valid:new Date(t.valid).getTime(),dgps:t.model,reason:"",created:Date.now(),upi:""});
+    alertAdmin({type:"new",title:"New surveyor registration",body:`${t.name.trim()} from ${t.district} is waiting for approval.`,user:id});
+    S.me=id; S.tmp={loginEmail:t.email.trim()}; home("status"); },
+  // surveyor
+  sort(v){ S.tmp.sort=v; render(); },
+  mt(v){ S.tmp.mt=v; render(); },
+  range(v){ S.tmp.range=v; render(); },
+  openJob(v){ go(S.role==="admin"?"ajob":"job",{v}); },
+  accept(){ S.modal={k:"accept"}; render(); },
+  doAccept(){ const j=job(cur().v); if (j.status!=="open"){ S.modal=null; toast("Sorry, this job was just taken."); return; } Object.assign(j,{status:"claimed",by:S.me,claimed:Date.now()}); alertAdmin({type:"claimed",title:"Job taken",body:`${me().name} has taken the job at ${j.village}, ${j.district}`,job:j.id}); S.modal=null; S.tmp.mt="Active"; home("mine"); toast("Job accepted. The admin will call you with the client details."); },
+  saveUpi(){ const v=app.querySelector("#upi").value.trim(); if (v && !/^[\w.-]{2,}@[a-z]{2,}$/i.test(v)){ toast("Enter a valid UPI ID (name@bank)"); return; } me().upi=v; toast("Payment details saved"); },
+  // admin
+  pick(v){ S.sel=v; render(); },
+  toPay(){ S.tmp={jf:"Payment pending"}; S.stack=[{s:"jobs"}]; render(); },
+  df(v){ S.tmp.df=v; render(); },
+  hf(v){ S.tmp.hf=v; render(); },
+  jf(v){ S.tmp.jf=v; render(); },
+  approve(){ const u=user(cur().w); u.status="approved"; u.reason=""; render(); toast(`${u.name} approved. Email and SMS sent (demo).`); },
+  reason(v){ S.modal={k:"reason",v}; render(); },
+  doReason(){ const r=app.querySelector("#reason").value.trim(); if(!r){ app.querySelector("#rerr").textContent="Please give a reason."; return; } const u=user(cur().w); u.status=S.modal.v; u.reason=r; S.modal=null; render(); toast(`${u.name} is now ${u.status}. They have been told why.`); },
+  openAdminJob(v){ go("ajob",{v}); },
+  urgent(){ const j=job(cur().v); j.urgent=!j.urgent; render(); toast(j.urgent?"Marked urgent":"No longer urgent"); },
+  jstatus(v,w){ S.modal={k:"confirm",v,label:w}; render(); },
+  doStatus(){ const j=job(cur().v); const to=S.modal.v; j.status=to; if (to==="completed"){ j.done=Date.now(); j.pay="pending"; } if (to==="open"){ delete j.by; delete j.claimed; } S.modal=null; render(); toast(to==="completed"?"Work marked complete. Now pay the surveyor and record it with Update payment.":"Job updated"); },
+  pt(v){ readInputs(); S.tmp.p.type=v; render(); },
+  pd(v){ readInputs(); const a=S.tmp.p.docs; a.includes(v)?a.splice(a.indexOf(v),1):a.push(v); render(); },
+  pu(){ readInputs(); S.tmp.p.urgent=!S.tmp.p.urgent; render(); },
+  postJob(){ readInputs(); const p=S.tmp.p, e={};
+    if(!p.taluk.trim())e.taluk="Taluk is required"; if(!p.village.trim())e.village="Village is required"; if(!p.type)e.type="Select the survey type"; if(!/^\d{1,6}$/.test(p.sno))e.sno="Survey no. must be a number"; if(p.sub&&!/^[A-Za-z0-9/]{1,10}$/.test(p.sub))e.sub="Use letters, numbers or / only (e.g. 3B)"; if(!(+p.amount.replace(/,/g,"")>0))e.amount="Enter an amount in rupees"; if(!p.cname.trim())e.cname="Client name is required"; if(!/^[6-9]\d{9}$/.test(p.cphone))e.cphone="Enter a 10-digit phone number";
+    p.err=e; if (Object.keys(e).length){ render(); return; }
+    S.jobs.unshift({id:"j"+(++S.seq),district:p.district,village:p.village.trim(),taluk:p.taluk.trim(),type:p.type,sno:p.sno,sub:p.sub.trim().toUpperCase(),area:p.area.trim(),amount:+p.amount.replace(/,/g,""),docs:p.docs.slice(),deadline:new Date(p.date).getTime(),urgent:p.urgent,status:"open",pay:"none",created:Date.now(),client:{name:p.cname.trim(),phone:p.cphone,address:p.village.trim()},desc:""});
+    const n = counts(p.district).approved; delete S.tmp.p; S.stack.pop(); render(); toast(`Job posted. ${n} surveyor${n===1?"":"s"} in ${p.district} notified${p.urgent?" (urgent)":""}.`); },
+  pm(v){ readInputs(); S.tmp.pf.method=v; render(); },
+  savePay(){ readInputs(); const f=S.tmp.pf; const a=+f.amount;
+    if(!(a>0)) f.err="Enter a valid amount"; else if(f.method!=="Cash"&&!f.ref.trim()) f.err="Enter the UTR / transaction reference"; else f.err="";
+    if (f.err){ render(); return; }
+    const j=job(cur().w); j.pay="paid"; j.payment={amount:a,on:new Date(f.date).getTime(),method:f.method,ref:f.ref.trim()||f.method}; delete S.tmp.pf; S.stack.pop(); render(); toast(`Marked paid. ${user(j.by).name} got a notification and SMS (demo).`); },
+  openAlert(v){ const a=S.alerts.find(x=>x.id===v); a.read=true; if (a.job) go("ajob",{v:a.job}); else if (a.user) go("review",{w:a.user}); else render(); },
+};
+
+if (app){
+  app.addEventListener("click", ev => { const el = ev.target.closest("[data-a]"); if (!el || el.disabled) return; const f = ACT[el.dataset.a]; if (f){ ev.preventDefault(); f(el.dataset.v, el.dataset.w); } });
+  app.addEventListener("keydown", ev => { if ((ev.key==="Enter"||ev.key===" ") && ev.target.matches("path[data-a]")){ ev.preventDefault(); ACT.pick(ev.target.dataset.v); } });
+  app.addEventListener("input", ev => { if (ev.target.id==="search"){ S.tmp.q = ev.target.value; const pos = ev.target.selectionStart; render(); const s = app.querySelector("#search"); s.focus(); s.setSelectionRange(pos,pos); } });
+  app.addEventListener("change", ev => { if (ev.target.matches("[data-p=district]")){ readInputs(); render(); } });
+  document.getElementById("asAdmin").onclick = () => { S.role="admin"; S.tmp={}; home("map"); };
+  document.getElementById("asEmp").onclick = () => { S.role="emp"; S.tmp={loginEmail:S.tmp.loginEmail}; const u=me(); home(u.status==="approved"?"feed":"status"); };
+  document.getElementById("reset").onclick = () => { S = fresh(); render(); };
+  render();
+}
+if (typeof module!=="undefined") module.exports = {S:()=>S, set:s=>S=s, html, ACT, fresh, V, go:(s,e)=>{S.stack.push({s,...e});}};
+}
+</script>
+<style>
+/* APK build: the app fills the screen; only the side switcher stays, as a slim bar. */
+.wrap{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;max-width:none;height:100svh}
+.intro{padding:8px 10px 6px;background:#0B5D4B}.intro h1,.intro p,.intro ol{display:none}
+.side{margin:0;gap:6px;flex-wrap:nowrap}.side button{flex:1;height:38px;padding:0 4px;font-size:12px;white-space:nowrap;color:#fff;border-color:#fff}.side button.on{background:#fff;color:#0B5D4B}
+.phone{flex:1;width:100%;max-width:none;height:auto;margin:0;padding:0;border-radius:0;box-shadow:none;background:none;position:static}
+.scr{border-radius:0}
+</style>
+</body>
+</html>
